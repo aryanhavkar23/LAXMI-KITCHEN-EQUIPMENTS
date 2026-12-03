@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Pricing History — {{ item.product_name_snapshot }} — Laxmi Kitchen Equipments{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 mb-0">Pricing History — {{ item.product_name_snapshot }}</h1>
+        <small class="text-muted">Quotation {{ quotation.quotation_number }} &middot; Chronological immutable submissions</small>
+    </div>
+    <a href="/quotations/{{ quotation.id }}/items/{{ item.id }}/pricing" class="btn btn-outline-secondary">Back to Pricing Form</a>
+</div>
+
+{% if history_rows %}
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Version</th>
+                    <th>Proposed Price</th>
+                    <th>Status</th>
+                    <th>Estimator</th>
+                    <th>Reviewer</th>
+                    <th>Submitted</th>
+                    <th>Notes / Reason</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for h in history_rows %}
+                <tr>
+                    <td class="fw-semibold">v{{ h.version_number }}</td>
+                    <td>{{ h.proposed_price | inr }}</td>
+                    <td>{{ h.status.replace('_', ' ').title() }}</td>
+                    <td>{{ h.estimator_name or 'Not Provided' }}</td>
+                    <td>{{ h.reviewer_name or '—' }}</td>
+                    <td>{{ h.submitted_at.strftime('%Y-%m-%d %H:%M UTC') }}</td>
+                    <td>{{ h.decision_notes or h.estimator_notes or '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card shadow-sm"><div class="card-body text-center py-4 text-muted">No pricing submissions have been recorded for this item yet.</div></div>
+{% endif %}
+{% endblock %}

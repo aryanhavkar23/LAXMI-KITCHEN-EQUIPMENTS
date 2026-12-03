@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}History — {{ quotation.quotation_number }} — Laxmi Kitchen Equipments{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-0">Quotation History — {{ quotation.quotation_number }}</h1>
+        <small class="text-muted">
+            Current Status: <strong>{{ quotation.status }}</strong> &middot;
+            Current Revision: <strong>Rev {{ quotation.current_revision_number }}</strong> &middot;
+            Created: {{ quotation.created_at.strftime('%Y-%m-%d %H:%M UTC') }}
+        </small>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/quotations/{{ quotation.id }}" class="btn btn-outline-secondary">Back to Quotation</a>
+    </div>
+</div>
+
+<!-- Compare Two Revisions -->
+{% if revisions | length >= 2 %}
+<form method="get" action="/quotations/{{ quotation.id }}/compare" class="card card-body mb-3 bg-light">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">From Revision</label>
+            <select name="from_revision" class="form-select form-select-sm">
+                {% for rev in revisions | reverse %}
+                <option value="{{ rev.revision_number }}">Revision {{ rev.revision_number }} ({{ rev.revision_status }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">To Revision</label>
+            <select name="to_revision" class="form-select form-select-sm">
+                {% for rev in revisions %}
+                <option value="{{ rev.revision_number }}">Revision {{ rev.revision_number }} ({{ rev.revision_status }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <button type="submit" class="btn btn-dark btn-sm w-100">Compare Revisions</button>
+        </div>
+    </div>
+</form>
+{% endif %}
+
+<!-- Revisions Table -->
+<div class="card shadow-sm mb-3">
+    <div class="card-header bg-light fw-semibold">Revisions ({{ revisions | length }})</div>
+    <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Revision</th>
+                    <th>Status</th>
+                    <th>Customer Snapshot</th>
+                    <th>Grand Total</th>
+                    <th>Created</th>
+                    <th>Notes</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rev in revisions %}
+                <tr>
+                    <td class="fw-semibold">
+                        Revision {{ rev.revision_number }}
+                        {% if rev.is_latest %}<span class="badge bg-primary ms-1">Latest</span>{% endif %}
+                    </td>
+                    <td><span class="badge bg-secondary">{{ rev.revision_status }}</span></td>
+                    <td>{{ rev.customer_name_snapshot }}</td>
+                    <td>{{ rev.grand_total | inr }}</td>
+                    <td>{{ rev.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</td>
+                    <td>{{ rev.revision_notes or '—' }}</td>
+                    <td class="text-end text-nowrap">
+                        <a href="/quotations/{{ quotation.id }}/revisions/{{ rev.id }}" class="btn btn-sm btn-outline-primary">View Snapshot</a>
+                        <a href="/quotations/{{ quotation.id }}/revisions/{{ rev.id }}/pdf" class="btn btn-sm btn-outline-success">Historical PDF</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Chronological Audit Trail -->
+<div class="card shadow-sm">
+    <div class="card-header bg-light fw-semibold">Status &amp; Action Audit Trail (Append-Only)</div>
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Action</th>
+                    <th>Previous Status</th>
+                    <th>New Status</th>
+                    <th>Actor (Manual Entry)</th>
+                    <th>Reason / Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ev in audit_events %}
+                <tr>
+                    <td>{{ ev.created_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</td>
+                    <td class="fw-semibold">{{ ev.action_type }}</td>
+                    <td>{{ ev.previous_status or '—' }}</td>
+                    <td>{{ ev.new_status or '—' }}</td>
+                    <td>{{ ev.actor_name or 'Not Specified' }}</td>
+                    <td>{{ ev.reason or '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

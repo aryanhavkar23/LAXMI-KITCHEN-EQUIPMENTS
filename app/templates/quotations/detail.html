@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% block title %}{{ quotation.quotation_number }} — Laxmi Kitchen Equipments{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-1">
+            {{ quotation.quotation_number }}
+            <span class="badge bg-secondary fs-6 align-middle ms-2">{{ quotation.status }}</span>
+            <span class="badge bg-info text-dark fs-6 align-middle ms-1">Rev {{ quotation.current_revision_number }}</span>
+        </h1>
+        <small class="text-muted">Customer: {{ revision.customer_name_snapshot if revision else quotation.customer.customer_name }}</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/quotations" class="btn btn-outline-secondary">All Quotations</a>
+        <a href="/quotations/{{ quotation.id }}/history" class="btn btn-outline-dark">History &amp; Revisions</a>
+        {% if quotation.status == 'DRAFT' %}
+        <a href="/quotations/{{ quotation.id }}/edit" class="btn btn-outline-primary">Edit Draft</a>
+        {% endif %}
+        <a href="/quotations/{{ quotation.id }}/preview" class="btn btn-dark">Preview Official Format</a>
+        <a href="/quotations/{{ quotation.id }}/pdf" class="btn btn-success">Download PDF</a>
+    </div>
+</div>
+
+{% if flash_msg == 'created' %}
+<div class="alert alert-success alert-dismissible fade show" role="alert">
+    Draft quotation created successfully.
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% elif flash_msg == 'updated' %}
+<div class="alert alert-success alert-dismissible fade show" role="alert">
+    Draft quotation updated successfully.
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+{% if revision and not revision.financial_verified %}
+<div class="alert alert-warning small">
+    <strong>Prototype Financial Notice (Unverified):</strong> Totals use provisional defaults and require owner confirmation before commercial issuance.
+    {% if calc_result and calc_result.unresolved_rules %}
+    <ul class="mb-0 mt-1">
+        {% for rule in calc_result.unresolved_rules %}
+        <li>{{ rule }}</li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+    {% if calc_result and calc_result.warnings %}
+    <div class="mt-2 text-danger fw-semibold">Warnings:</div>
+    <ul class="mb-0 text-danger">
+        {% for w in calc_result.warnings %}<li>{{ w }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+</div>
+{% endif %}
+
+{% if revision %}
+<div class="card shadow-sm mb-3">
+    <div class="card-header bg-light fw-semibold">Quotation Summary</div>
+    <div class="card-body row g-2 small">
+        <div class="col-md-3"><strong>Date:</strong> {{ revision.quotation_date.strftime('%d-%m-%Y') }}</div>
+        <div class="col-md-3"><strong>Valid Until:</strong> {{ revision.valid_until.strftime('%d-%m-%Y') if revision.valid_until else '—' }} ({{ revision.validity_days }} days)</div>
+        <div class="col-md-3"><strong>Prepared By:</strong> {{ revision.prepared_by or 'Not Specified' }}</div>
+        <div class="col-md-3"><strong>Subject:</strong> {{ revision.subject }}</div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header bg-light fw-semibold">Line Items ({{ revision.items | length }})</div>
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>SR NO</th>
+                    <th>NAME OF ITEM</th>
+                    <th>DESCRIPTION</th>
+                    <th>SIZE</th>
+                    <th>GST</th>
+                    <th>QTY</th>
+                    <th>RATE</th>
+                    <th class="text-end">AMOUNT</th>
+                    <th class="text-end">CUSTOM PRICING</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in revision.items %}
+                <tr>
+                    <td>{{ item.serial_number }}</td>
+                    <td>
+                        {{ item.product_name_snapshot }}
+                        {% if item.is_custom_product %}
+                        <span class="badge bg-info text-dark ms-1">Custom</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ item.description_snapshot or 'Not Specified' }}</td>
+                    <td>{{ item.dimensions_snapshot or 'Not Specified' }}</td>
+                    <td>{{ item.gst_rate }}%</td>
+                    <td>{{ item.quantity }} {{ item.unit }}</td>
+                    <td class="text-end">{{ item.unit_price | inr }}</td>
+                    <td class="text-end">{{ item.line_amount | inr }}</td>
+                    <td class="text-end text-nowrap">
+                        {% if item.custom_pricing_detail %}
+                            {% set cp = item.custom_pricing_detail %}
+                            {% if cp.approval_status == 'APPROVED' %}
+                            <span class="badge bg-success">Approved: {{ cp.manual_final_price | inr }}</span>
+                            {% elif cp.approval_status == 'PENDING_APPROVAL' %}
+                            <span class="badge bg-warning text-dark">Pending Approval</span>
+                            {% elif cp.approval_status == 'REJECTED' %}
+                            <span class="badge bg-danger">Rejected</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ cp.approval_status.replace('_', ' ').title() }}</span>
+                            {% endif %}
+                        {% endif %}
+                        <a href="/quotations/{{ quotation.id }}/items/{{ item.id }}/pricing" class="btn btn-xs btn-outline-primary btn-sm ms-1">
+                            Configure Pricing
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr><th colspan="8" class="text-end">SUB TOTAL</th><th class="text-end">{{ revision.subtotal | inr }}</th></tr>
+                <tr><td colspan="8" class="text-end">Packing @1%</td><td class="text-end">{{ revision.packing_charge | inr if revision.packing_charge > 0 else 'AS ACTUAL' }}</td></tr>
+                <tr><td colspan="8" class="text-end">Transportation</td><td class="text-end">{{ revision.transportation_charge | inr if revision.transportation_charge > 0 else 'EXTRA' }}</td></tr>
+                <tr><td colspan="8" class="text-end">Installation Charges (in pune 3%; out of pune 6%)</td><td class="text-end">{{ revision.installation_charge | inr if revision.installation_charge > 0 else 'AS ACTUAL' }}</td></tr>
+                <tr><th colspan="8" class="text-end">TOTAL</th><th class="text-end">{{ revision.taxable_amount | inr }}</th></tr>
+                <tr><td colspan="8" class="text-end">GST 18% (Prototype Sum)</td><td class="text-end">{{ revision.total_tax | inr }}</td></tr>
+                <tr class="table-primary"><th colspan="8" class="text-end">GRAND TOTAL</th><th class="text-end">{{ revision.grand_total | inr }}</th></tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+<!-- Lifecycle Actions & Revision Creation -->
+<div class="card shadow-sm mb-3">
+    <div class="card-header bg-light fw-semibold">Lifecycle Actions &amp; Revision Controls (Prototype)</div>
+    <div class="card-body row g-3">
+        {% if 'PENDING_APPROVAL' in allowed_transitions %}
+        <div class="col-md-4">
+            <form method="post" action="/quotations/{{ quotation.id }}/submit" class="border rounded p-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="fw-semibold small mb-1">Submit for Internal Approval</div>
+                <input type="text" name="actor_name" class="form-control form-control-sm mb-1" placeholder="Submitted by (manual name)">
+                <input type="text" name="reason" class="form-control form-control-sm mb-2" placeholder="Notes (optional)">
+                <button type="submit" class="btn btn-sm btn-warning w-100">Submit for Approval</button>
+            </form>
+        </div>
+        {% endif %}
+
+        {% if 'APPROVED' in allowed_transitions %}
+        <div class="col-md-4">
+            <form method="post" action="/quotations/{{ quotation.id }}/approve" class="border rounded p-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="fw-semibold small mb-1 text-success">Approve Quotation</div>
+                <input type="text" name="actor_name" class="form-control form-control-sm mb-1" placeholder="Approver name (manual)">
+                <input type="text" name="reason" class="form-control form-control-sm mb-2" placeholder="Approval notes">
+                <button type="submit" class="btn btn-sm btn-success w-100">Approve</button>
+            </form>
+        </div>
+        {% endif %}
+
+        {% if 'REJECTED' in allowed_transitions %}
+        <div class="col-md-4">
+            <form method="post" action="/quotations/{{ quotation.id }}/reject" class="border rounded p-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="fw-semibold small mb-1 text-danger">Reject Quotation</div>
+                <input type="text" name="actor_name" class="form-control form-control-sm mb-1" placeholder="Reviewer name">
+                <input type="text" name="reason" class="form-control form-control-sm mb-2" placeholder="Rejection reason *" required>
+                <button type="submit" class="btn btn-sm btn-danger w-100">Reject</button>
+            </form>
+        </div>
+        {% endif %}
+
+        {% if 'SENT' in allowed_transitions %}
+        <div class="col-md-4">
+            <form method="post" action="/quotations/{{ quotation.id }}/mark-sent" class="border rounded p-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="fw-semibold small mb-1">Record Sent to Customer</div>
+                <input type="text" name="actor_name" class="form-control form-control-sm mb-1" placeholder="Sent by *" required>
+                <input type="text" name="reason" class="form-control form-control-sm mb-2" placeholder="Delivery/channel notes">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Mark as Sent</button>
+            </form>
+        </div>
+        {% endif %}
+
+        {% if 'ACCEPTED' in allowed_transitions %}
+        <div class="col-md-4">
+            <form method="post" action="/quotations/{{ quotation.id }}/record-acceptance" class="border rounded p-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="fw-semibold small mb-1 text-success">Record Customer Acceptance (Manual)</div>
+                <input type="text" name="actor_name" class="form-control form-control-sm mb-1" placeholder="Recorded by">
+                <input type="text" name="acceptance_source" class="form-control form-control-sm mb-1" placeholder="Evidence / Source (e.g. PO / Email) *" required>
+                <input type="text" name="reason" class="form-control form-control-sm mb-2" placeholder="Acceptance notes *" required>
+                <button type="submit" class="btn btn-sm btn-success w-100">Record Acceptance</button>
+            </form>
+        </div>
+        {% endif %}
+
+        {% if 'CANCELLED' in allowed_transitions %}
+        <div class="col-md-4">
+            <form method="post" action="/quotations/{{ quotation.id }}/cancel" class="border rounded p-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="fw-semibold small mb-1 text-secondary">Cancel Quotation</div>
+                <input type="text" name="actor_name" class="form-control form-control-sm mb-1" placeholder="Cancelled by">
+                <input type="text" name="reason" class="form-control form-control-sm mb-2" placeholder="Cancellation reason *" required>
+                <button type="submit" class="btn btn-sm btn-outline-danger w-100">Cancel Quotation</button>
+            </form>
+        </div>
+        {% endif %}
+
+        {% if quotation.status not in ('PENDING_APPROVAL', 'ACCEPTED', 'CANCELLED') %}
+        <div class="col-md-4">
+            <form method="post" action="/quotations/{{ quotation.id }}/revisions" class="border rounded p-2 bg-light">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="source_revision_id" value="{{ revision.id }}">
+                <div class="fw-semibold small mb-1">Create New Revision (from Rev {{ revision.revision_number }})</div>
+                <input type="text" name="actor_name" class="form-control form-control-sm mb-1" placeholder="Created by">
+                <input type="text" name="revision_notes" class="form-control form-control-sm mb-2" placeholder="Revision reason / notes">
+                <button type="submit" class="btn btn-sm btn-dark w-100">+ Create Revision {{ quotation.current_revision_number + 1 }}</button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

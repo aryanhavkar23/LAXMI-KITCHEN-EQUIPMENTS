@@ -1,0 +1,155 @@
+{% if duplicate_warnings %}
+<div class="alert alert-warning" role="alert">
+    <h6 class="alert-heading fw-semibold mb-1">Potential Duplicate Customer Detected</h6>
+    <ul class="mb-2 ps-3">
+        {% for warning in duplicate_warnings %}
+        <li>{{ warning }}</li>
+        {% endfor %}
+    </ul>
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="confirm_duplicate" value="1" id="confirmDuplicateCheck">
+        <label class="form-check-label fw-semibold" for="confirmDuplicateCheck">
+            I confirm this is a distinct customer and want to save anyway.
+        </label>
+    </div>
+</div>
+{% endif %}
+
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+<!-- 1. Basic Information -->
+<div class="card mb-3">
+    <div class="card-header bg-light fw-semibold">1. Basic Information</div>
+    <div class="card-body row g-3">
+        <div class="col-md-8">
+            <label for="customer_name" class="form-label">Customer / Organization Name <span class="text-danger">*</span></label>
+            <input type="text" class="form-control {% if errors.customer_name %}is-invalid{% endif %}"
+                   id="customer_name" name="customer_name"
+                   value="{{ form_data.get('customer_name', '') }}" required maxlength="255">
+            {% if errors.customer_name %}
+            <div class="invalid-feedback">{{ errors.customer_name }}</div>
+            {% endif %}
+        </div>
+        <div class="col-md-4">
+            <label for="customer_type" class="form-label">Customer Type</label>
+            <select class="form-select {% if errors.customer_type %}is-invalid{% endif %}"
+                    id="customer_type" name="customer_type">
+                <option value="">-- Select Type (Optional) --</option>
+                {% for ctype in customer_types %}
+                <option value="{{ ctype }}" {% if form_data.get('customer_type') == ctype %}selected{% endif %}>
+                    {{ ctype.replace('_', ' ').title() }}
+                </option>
+                {% endfor %}
+            </select>
+            {% if errors.customer_type %}
+            <div class="invalid-feedback">{{ errors.customer_type }}</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 2. Contact Information -->
+<div class="card mb-3">
+    <div class="card-header bg-light fw-semibold">2. Contact Information</div>
+    <div class="card-body row g-3">
+        <div class="col-md-4">
+            <label for="contact_person" class="form-label">Contact Person</label>
+            <input type="text" class="form-control {% if errors.contact_person %}is-invalid{% endif %}"
+                   id="contact_person" name="contact_person"
+                   value="{{ form_data.get('contact_person', '') }}" maxlength="255">
+            {% if errors.contact_person %}
+            <div class="invalid-feedback">{{ errors.contact_person }}</div>
+            {% endif %}
+        </div>
+        <div class="col-md-4">
+            <label for="phone" class="form-label">Phone</label>
+            <input type="text" class="form-control {% if errors.phone %}is-invalid{% endif %}"
+                   id="phone" name="phone"
+                   value="{{ form_data.get('phone', '') }}" maxlength="50">
+            {% if errors.phone %}
+            <div class="invalid-feedback">{{ errors.phone }}</div>
+            {% endif %}
+        </div>
+        <div class="col-md-4">
+            <label for="email" class="form-label">Email</label>
+            <input type="email" class="form-control {% if errors.email %}is-invalid{% endif %}"
+                   id="email" name="email"
+                   value="{{ form_data.get('email', '') }}" maxlength="255">
+            {% if errors.email %}
+            <div class="invalid-feedback">{{ errors.email }}</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 3. Address Information -->
+<div class="card mb-3">
+    <div class="card-header bg-light fw-semibold">3. Address Information</div>
+    <div class="card-body row g-3">
+        <div class="col-12">
+            <label for="address" class="form-label">Address</label>
+            <textarea class="form-control {% if errors.address %}is-invalid{% endif %}"
+                      id="address" name="address" rows="2" maxlength="1000">{{ form_data.get('address', '') }}</textarea>
+            {% if errors.address %}
+            <div class="invalid-feedback">{{ errors.address }}</div>
+            {% endif %}
+        </div>
+        <div class="col-md-4">
+            <label for="city" class="form-label">City</label>
+            <input type="text" class="form-control {% if errors.city %}is-invalid{% endif %}"
+                   id="city" name="city"
+                   value="{{ form_data.get('city', '') }}" maxlength="100">
+            {% if errors.city %}
+            <div class="invalid-feedback">{{ errors.city }}</div>
+            {% endif %}
+        </div>
+        <div class="col-md-4">
+            <label for="state" class="form-label">State</label>
+            <input type="text" class="form-control {% if errors.state %}is-invalid{% endif %}"
+                   id="state" name="state"
+                   value="{{ form_data.get('state', '') }}" maxlength="100">
+            {% if errors.state %}
+            <div class="invalid-feedback">{{ errors.state }}</div>
+            {% endif %}
+        </div>
+        <div class="col-md-4">
+            <label for="pincode" class="form-label">PIN Code</label>
+            <input type="text" class="form-control {% if errors.pincode %}is-invalid{% endif %}"
+                   id="pincode" name="pincode"
+                   value="{{ form_data.get('pincode', '') }}" maxlength="20">
+            {% if errors.pincode %}
+            <div class="invalid-feedback">{{ errors.pincode }}</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 4. Business Information -->
+<div class="card mb-3">
+    <div class="card-header bg-light fw-semibold">4. Business Information</div>
+    <div class="card-body row g-3">
+        <div class="col-md-6">
+            <label for="gstin" class="form-label">GSTIN (Optional)</label>
+            <input type="text" class="form-control text-uppercase {% if errors.gstin %}is-invalid{% endif %}"
+                   id="gstin" name="gstin"
+                   value="{{ form_data.get('gstin', '') }}" maxlength="20"
+                   placeholder="15-character GSTIN (optional)">
+            {% if errors.gstin %}
+            <div class="invalid-feedback">{{ errors.gstin }}</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 5. Additional Notes -->
+<div class="card mb-4">
+    <div class="card-header bg-light fw-semibold">5. Additional Notes</div>
+    <div class="card-body">
+        <label for="notes" class="form-label">Notes</label>
+        <textarea class="form-control {% if errors.notes %}is-invalid{% endif %}"
+                  id="notes" name="notes" rows="3" maxlength="2000">{{ form_data.get('notes', '') }}</textarea>
+        {% if errors.notes %}
+        <div class="invalid-feedback">{{ errors.notes }}</div>
+        {% endif %}
+    </div>
+</div>

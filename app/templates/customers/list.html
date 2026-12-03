@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Customers — Laxmi Kitchen Equipments{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-0">Customers</h1>
+        <small class="text-muted">Manage customer profiles (prototype sample data)</small>
+    </div>
+    <a href="/customers/new" class="btn btn-primary">+ Add Customer</a>
+</div>
+
+{% if flash_msg == 'deactivated' %}
+<div class="alert alert-success alert-dismissible fade show" role="alert">
+    Customer deactivated successfully. Historical records remain preserved.
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% elif flash_msg == 'activated' %}
+<div class="alert alert-success alert-dismissible fade show" role="alert">
+    Customer reactivated successfully.
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<form method="get" action="/customers" class="card card-body mb-3 bg-light">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label for="q" class="form-label small fw-semibold mb-1">Search</label>
+            <input type="text" id="q" name="q" value="{{ search_query }}" class="form-control"
+                   placeholder="Name, contact person, phone, email, or GSTIN">
+        </div>
+        <div class="col-md-3">
+            <label for="status" class="form-label small fw-semibold mb-1">Status</label>
+            <select id="status" name="status" class="form-select">
+                <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active Customers</option>
+                <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive Customers</option>
+                <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Customers</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label for="page_size" class="form-label small fw-semibold mb-1">Per Page</label>
+            <select id="page_size" name="page_size" class="form-select">
+                <option value="10" {% if page_size == 10 %}selected{% endif %}>10</option>
+                <option value="25" {% if page_size == 25 %}selected{% endif %}>25</option>
+                <option value="50" {% if page_size == 50 %}selected{% endif %}>50</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-dark w-100">Apply</button>
+            <a href="/customers" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+{% if customers %}
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Customer Name</th>
+                    <th>Contact Person</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                    <th>City</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for customer in customers %}
+                <tr>
+                    <td class="text-muted">#{{ customer.id }}</td>
+                    <td class="fw-semibold">
+                        <a href="/customers/{{ customer.id }}" class="text-decoration-none">{{ customer.customer_name }}</a>
+                    </td>
+                    <td>{{ customer.contact_person or '—' }}</td>
+                    <td>{{ customer.phone or '—' }}</td>
+                    <td>{{ customer.email or '—' }}</td>
+                    <td>{{ customer.city or '—' }}</td>
+                    <td>{{ customer.customer_type.replace('_', ' ').title() if customer.customer_type else '—' }}</td>
+                    <td>
+                        {% if customer.is_active %}
+                        <span class="badge bg-success">Active</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="/customers/{{ customer.id }}" class="btn btn-sm btn-outline-primary">View</a>
+                        <a href="/customers/{{ customer.id }}/edit" class="btn btn-sm btn-outline-secondary">Edit</a>
+                        {% if customer.is_active %}
+                        <form method="post" action="/customers/{{ customer.id }}/deactivate" class="d-inline js-confirm-action"
+                              data-confirm-message="Deactivate customer '{{ customer.customer_name }}'? Historical records will remain intact.">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                        </form>
+                        {% else %}
+                        <form method="post" action="/customers/{{ customer.id }}/activate" class="d-inline js-confirm-action"
+                              data-confirm-message="Reactivate customer '{{ customer.customer_name }}'?">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <button type="submit" class="btn btn-sm btn-outline-success">Reactivate</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mt-3">
+    <div class="small text-muted">
+        Showing page {{ page }} of {{ total_pages }} ({{ total }} total record{{ '' if total == 1 else 's' }})
+    </div>
+    <nav aria-label="Customer pagination">
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+                <a class="page-link" href="/customers?q={{ search_query | urlencode }}&status={{ status_filter }}&page_size={{ page_size }}&page={{ page - 1 }}">Previous</a>
+            </li>
+            {% for p in range(1, total_pages + 1) %}
+            <li class="page-item {% if p == page %}active{% endif %}">
+                <a class="page-link" href="/customers?q={{ search_query | urlencode }}&status={{ status_filter }}&page_size={{ page_size }}&page={{ p }}">{{ p }}</a>
+            </li>
+            {% endfor %}
+            <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+                <a class="page-link" href="/customers?q={{ search_query | urlencode }}&status={{ status_filter }}&page_size={{ page_size }}&page={{ page + 1 }}">Next</a>
+            </li>
+        </ul>
+    </nav>
+</div>
+{% else %}
+<div class="card shadow-sm">
+    <div class="card-body text-center py-5">
+        <h5 class="mb-2">No customers found</h5>
+        <p class="text-muted mb-3">
+            {% if search_query %}
+            No customer records matched "{{ search_query }}" under the selected filter.
+            {% else %}
+            There are no customer records matching the current filter yet.
+            {% endif %}
+        </p>
+        <a href="/customers/new" class="btn btn-primary">+ Add Customer</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Pending Pricing Reviews — Laxmi Kitchen Equipments{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 mb-0">Pending Custom Pricing Reviews</h1>
+        <small class="text-muted">Prototype approval queue (names are manually entered; authentication not yet implemented).</small>
+    </div>
+    <a href="/quotations" class="btn btn-outline-secondary">Back to Quotations</a>
+</div>
+
+{% if pending_list %}
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Quotation</th>
+                    <th>Item</th>
+                    <th>Estimator</th>
+                    <th>Proposed Price</th>
+                    <th>Version</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in pending_list %}
+                <tr>
+                    <td class="font-monospace">{{ p.quotation_item.revision.quotation.quotation_number }}</td>
+                    <td>{{ p.quotation_item.product_name_snapshot }}</td>
+                    <td>{{ p.estimator_name or 'Not Provided' }}</td>
+                    <td class="fw-semibold">{{ p.manual_final_price | inr }}</td>
+                    <td>v{{ p.pricing_version }}</td>
+                    <td class="text-end">
+                        <a href="/pricing/reviews/{{ p.id }}" class="btn btn-sm btn-primary">Review</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card shadow-sm"><div class="card-body text-center py-5 text-muted">No custom pricing estimates are currently pending approval.</div></div>
+{% endif %}
+{% endblock %}

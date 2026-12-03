@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Quotations — Laxmi Kitchen Equipments{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-0">Quotations</h1>
+        <small class="text-muted">Create draft quotations, preview official format, and generate PDFs.</small>
+    </div>
+    <a href="/quotations/new" class="btn btn-primary">+ Create Quotation</a>
+</div>
+
+<form method="get" action="/quotations" class="card card-body mb-3 bg-light">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label for="q" class="form-label small fw-semibold mb-1">Search</label>
+            <input type="text" id="q" name="q" value="{{ search_query }}" class="form-control form-control-sm"
+                   placeholder="Quotation no or customer">
+        </div>
+        <div class="col-md-2">
+            <label for="status" class="form-label small fw-semibold mb-1">Status</label>
+            <select id="status" name="status" class="form-select form-select-sm">
+                <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
+                {% for st in quotation_statuses %}
+                <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st.replace('_', ' ').title() }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label for="date_from" class="form-label small fw-semibold mb-1">From Date</label>
+            <input type="date" id="date_from" name="date_from" value="{{ date_from }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-2">
+            <label for="date_to" class="form-label small fw-semibold mb-1">To Date</label>
+            <input type="date" id="date_to" name="date_to" value="{{ date_to }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-1">
+            <label for="revision_number" class="form-label small fw-semibold mb-1">Rev</label>
+            <input type="number" min="1" id="revision_number" name="revision_number" value="{{ revision_number }}" class="form-control form-control-sm" placeholder="All">
+        </div>
+        <div class="col-md-1">
+            <label for="page_size" class="form-label small fw-semibold mb-1">Rows</label>
+            <select id="page_size" name="page_size" class="form-select form-select-sm">
+                <option value="10" {% if page_size == 10 %}selected{% endif %}>10</option>
+                <option value="25" {% if page_size == 25 %}selected{% endif %}>25</option>
+                <option value="50" {% if page_size == 50 %}selected{% endif %}>50</option>
+            </select>
+        </div>
+        <div class="col-md-1 d-flex gap-1">
+            <button type="submit" class="btn btn-dark btn-sm w-100">Go</button>
+            <a href="/quotations" class="btn btn-outline-secondary btn-sm">Reset</a>
+        </div>
+    </div>
+</form>
+
+{% if rows %}
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Quotation No</th>
+                    <th>Customer</th>
+                    <th>Date</th>
+                    <th>Rev</th>
+                    <th>Grand Total (Prototype)</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                {% set q = row.quotation %}
+                {% set rev = row.latest %}
+                <tr>
+                    <td class="fw-semibold font-monospace">
+                        <a href="/quotations/{{ q.id }}" class="text-decoration-none">{{ q.quotation_number }}</a>
+                    </td>
+                    <td>{{ rev.customer_name_snapshot if rev else q.customer.customer_name }}</td>
+                    <td>{{ rev.quotation_date.strftime('%d-%m-%Y') if rev else '—' }}</td>
+                    <td>Rev {{ q.current_revision_number }}</td>
+                    <td>
+                        {% if rev %}
+                            {{ rev.grand_total | inr }}
+                            {% if not rev.financial_verified %}
+                            <span class="badge bg-warning text-dark ms-1">Unverified</span>
+                            {% endif %}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge {% if q.status == 'DRAFT' %}bg-secondary{% else %}bg-primary{% endif %}">
+                            {{ q.status.replace('_', ' ').title() }}
+                        </span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="/quotations/{{ q.id }}" class="btn btn-sm btn-outline-primary">View</a>
+                        <a href="/quotations/{{ q.id }}/preview" class="btn btn-sm btn-outline-dark">Preview</a>
+                        <a href="/quotations/{{ q.id }}/pdf" class="btn btn-sm btn-outline-success">PDF</a>
+                        {% if q.status == 'DRAFT' %}
+                        <a href="/quotations/{{ q.id }}/edit" class="btn btn-sm btn-outline-secondary">Edit Draft</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mt-3">
+    <div class="small text-muted">
+        Showing page {{ page }} of {{ total_pages }} ({{ total }} total quotation{{ '' if total == 1 else 's' }})
+    </div>
+    <nav aria-label="Quotation pagination">
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+                <a class="page-link" href="/quotations?q={{ search_query | urlencode }}&status={{ status_filter }}&page_size={{ page_size }}&page={{ page - 1 }}">Previous</a>
+            </li>
+            {% for p in range(1, total_pages + 1) %}
+            <li class="page-item {% if p == page %}active{% endif %}">
+                <a class="page-link" href="/quotations?q={{ search_query | urlencode }}&status={{ status_filter }}&page_size={{ page_size }}&page={{ p }}">{{ p }}</a>
+            </li>
+            {% endfor %}
+            <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+                <a class="page-link" href="/quotations?q={{ search_query | urlencode }}&status={{ status_filter }}&page_size={{ page_size }}&page={{ page + 1 }}">Next</a>
+            </li>
+        </ul>
+    </nav>
+</div>
+{% else %}
+<div class="card shadow-sm">
+    <div class="card-body text-center py-5">
+        <h5 class="mb-2">No quotations found</h5>
+        <p class="text-muted mb-3">Create a new draft quotation to get started.</p>
+        <a href="/quotations/new" class="btn btn-primary">+ Create Quotation</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

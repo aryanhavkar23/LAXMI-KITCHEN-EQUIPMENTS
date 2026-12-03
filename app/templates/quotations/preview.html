@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Preview {{ quotation.quotation_number }} — Laxmi Kitchen Equipments{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2 d-print-none">
+    <div>
+        <h1 class="h4 mb-0">Quotation Preview — {{ quotation.quotation_number }}</h1>
+        <small class="text-muted">Status: {{ quotation.status }} &middot; Revision {{ revision.revision_number if revision else 1 }}</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/quotations/{{ quotation.id }}" class="btn btn-outline-secondary">Back to Details</a>
+        <button type="button" onclick="window.print()" class="btn btn-outline-dark">Print</button>
+        <a href="/quotations/{{ quotation.id }}/pdf" class="btn btn-success">Download PDF</a>
+    </div>
+</div>
+
+{% if revision and not revision.financial_verified %}
+<div class="alert alert-warning small d-print-none mx-auto" style="max-width: 960px;">
+    <strong>Provisional Calculation (Financially Unverified):</strong>
+    {% if calc_result and calc_result.unresolved_rules %}
+    {{ calc_result.unresolved_rules | length }} business rule(s) pending owner confirmation.
+    {% endif %}
+</div>
+{% endif %}
+
+{% if revision %}
+<div class="bg-white border border-dark p-3 shadow-sm mx-auto" style="max-width: 960px; font-size: 0.85rem;">
+    <!-- Company Header -->
+    <div class="row g-0 border border-dark text-center align-items-center">
+        <div class="col-2 p-2 border-end border-dark small text-muted">LAXMI LOGO</div>
+        <div class="col-8 p-2">
+            <div class="fw-bold fs-5">{{ company.company_name }}</div>
+            <div>{{ company.company_address }}</div>
+            <div>Phone:- {{ company.company_phones }}</div>
+            <div>Web :- {{ company.company_website }}</div>
+            <div>Email - {{ company.company_email }}</div>
+        </div>
+        <div class="col-2 p-2 border-start border-dark small text-muted">ISO 9001:2015</div>
+    </div>
+
+    <!-- QUOTATION Banner -->
+    <div class="text-center fw-bold py-1 border-start border-end border-bottom border-dark" style="background-color: #C9DCEB;">
+        QUOTATION {% if quotation.status == 'DRAFT' %}(DRAFT — PROTOTYPE){% endif %}
+    </div>
+
+    <!-- Customer & Quotation Info -->
+    <div class="row g-0 border-start border-end border-bottom border-dark">
+        <div class="col-7 p-2 border-end border-dark">
+            <div><strong>TO,</strong> {{ revision.customer_name_snapshot }}</div>
+            <div><strong>CONTACT PERSON:</strong> {{ revision.customer_contact_person_snapshot or 'Not Specified' }}</div>
+            <div><strong>CONTACT NO:</strong> {{ revision.customer_phone_snapshot or 'Not Specified' }}</div>
+            <div><strong>ADDRESS:</strong> {{ revision.customer_address_snapshot or 'Not Specified' }}</div>
+            <div><strong>EMAIL ID:</strong> {{ revision.customer_email_snapshot or 'Not Specified' }}</div>
+        </div>
+        <div class="col-5 p-2">
+            <div><strong>DATE:</strong> {{ revision.quotation_date.strftime('%d.%m.%Y') }}</div>
+            <div><strong>QUOTATION NO:</strong> {{ quotation.quotation_number }} (Rev {{ revision.revision_number }})</div>
+            <div><strong>PREPARED BY:</strong> {{ revision.prepared_by or 'Not Specified' }}</div>
+            <div><strong>MOBILE NO:</strong> {{ company.sales_mobile }}</div>
+            <div><strong>EMAIL ID:</strong> {{ company.sales_email }}</div>
+            <div><strong>WEB:</strong> {{ company.company_website }}</div>
+        </div>
+    </div>
+
+    <!-- Subject -->
+    <div class="text-center fw-bold py-1 border-start border-end border-bottom border-dark" style="background-color: #F7E1D7;">
+        SUBJECT : {{ revision.subject }}
+    </div>
+
+    <!-- Items Table -->
+    <table class="table table-bordered border-dark table-sm mb-0">
+        <thead style="background-color: #C9DCEB;">
+            <tr class="text-center">
+                <th>SR NO</th>
+                <th>NAME OF ITEM</th>
+                <th>DESCRIPTION</th>
+                <th>SIZE</th>
+                <th>GST</th>
+                <th>QTY</th>
+                <th>RATE</th>
+                <th>AMOUNT</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in revision.items %}
+            <tr>
+                <td class="text-center">{{ item.serial_number }}</td>
+                <td>{{ item.product_name_snapshot }}</td>
+                <td>{{ item.description_snapshot or 'Not Specified' }}</td>
+                <td>{{ item.dimensions_snapshot or 'Not Specified' }}</td>
+                <td class="text-center">{{ item.gst_rate }}%</td>
+                <td class="text-center">{{ item.quantity }} {{ item.unit }}</td>
+                <td class="text-end">{{ item.unit_price | inr }}</td>
+                <td class="text-end">{{ item.line_amount | inr }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr><th colspan="7">SUB TOTAL</th><th class="text-end">{{ revision.subtotal | inr }}</th></tr>
+            <tr><td colspan="7">Packing @1%</td><td class="text-end">{{ revision.packing_charge | inr if revision.packing_charge > 0 else 'AS ACTUAL' }}</td></tr>
+            <tr><td colspan="7">Transportation</td><td class="text-end">{{ revision.transportation_charge | inr if revision.transportation_charge > 0 else 'EXTRA' }}</td></tr>
+            <tr><td colspan="7">Installation Charges (in pune 3%; out of pune 6%)</td><td class="text-end">{{ revision.installation_charge | inr if revision.installation_charge > 0 else 'AS ACTUAL' }}</td></tr>
+            <tr><th colspan="7">TOTAL</th><th class="text-end">{{ revision.taxable_amount | inr }}</th></tr>
+            <tr><td colspan="7">GST 18% (Prototype Item-Level Sum)</td><td class="text-end">{{ revision.total_tax | inr }}</td></tr>
+            <tr style="background-color: #C9DCEB;"><th colspan="7">GRAND TOTAL</th><th class="text-end">{{ revision.grand_total | inr }}</th></tr>
+        </tfoot>
+    </table>
+
+    <!-- Terms, Material Specs, Warranty -->
+    <div class="border border-dark mt-2 p-2">
+        <div class="fw-bold border-bottom pb-1 mb-1">Terms and Condition</div>
+        <div style="white-space: pre-line;">{{ revision.terms_and_conditions_text }}</div>
+    </div>
+    <div class="border border-dark mt-2 p-2">
+        <div class="fw-bold border-bottom pb-1 mb-1">Material Specifications</div>
+        <div style="white-space: pre-line;">{{ revision.material_specifications_text }}</div>
+    </div>
+    <div class="border border-dark mt-2 p-2">
+        <div class="fw-bold border-bottom pb-1 mb-1">Warranty</div>
+        <div style="white-space: pre-line;">{{ revision.warranty_text }}</div>
+    </div>
+
+    <!-- Validity -->
+    <div class="text-center fw-bold py-1 border border-dark mt-2" style="background-color: #C9DCEB;">
+        NOTE: QUOTATION VALID ONLY FOR {{ revision.validity_days }} DAYS
+    </div>
+
+    <!-- Bank Details -->
+    <table class="table table-bordered border-dark table-sm mt-2 mb-4" style="max-width: 460px;">
+        <thead><tr><th colspan="2" class="text-center">Bank Details</th></tr></thead>
+        <tbody>
+            <tr><th>Account name</th><td>{{ bank_details.account_name }}</td></tr>
+            <tr><th>Account number</th><td>{{ bank_details.account_number }}</td></tr>
+            <tr><th>Bank name</th><td>{{ bank_details.bank_name }}</td></tr>
+            <tr><th>IFSC code</th><td>{{ bank_details.ifsc_code }}</td></tr>
+            <tr><th>GSTIN</th><td>{{ bank_details.gstin }}</td></tr>
+        </tbody>
+    </table>
+
+    <!-- Signatures -->
+    <div class="d-flex justify-content-between pt-4 fw-bold">
+        <div>CUSTOMER SIGNATURE</div>
+        <div>FOR LAXMI KITCHEN EQUIPMENTS</div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,197 @@
+<div id="quotation-form-root"
+     data-customers='{{ customers_json | e }}'
+     data-products='{{ products_json | e }}'>
+
+{% if errors %}
+<div class="alert alert-danger" role="alert">
+    <strong>Please fix the following errors:</strong>
+    <ul class="mb-0 mt-1">
+        {% for field, msg in errors.items() %}
+        <li>{{ msg }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+<!-- Step 1: Customer & Header -->
+<div class="card mb-3">
+    <div class="card-header bg-light fw-semibold">1. Customer &amp; Quotation Details</div>
+    <div class="card-body row g-3">
+        <div class="col-md-6">
+            <label for="customer_id" class="form-label">Customer (Active Only) <span class="text-danger">*</span></label>
+            <select id="customer_id" name="customer_id" class="form-select {% if errors.customer_id %}is-invalid{% endif %}" required>
+                <option value="">-- Select Customer --</option>
+                {% for c in customers %}
+                <option value="{{ c.id }}" {% if form_data.get('customer_id')|string == c.id|string %}selected{% endif %}>
+                    {{ c.customer_name }}{% if c.city %} ({{ c.city }}){% endif %}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label for="quotation_date" class="form-label">Quotation Date <span class="text-danger">*</span></label>
+            <input type="date" id="quotation_date" name="quotation_date"
+                   value="{{ form_data.get('quotation_date', '') }}" class="form-control" required>
+        </div>
+        <div class="col-md-3">
+            <label for="validity_days" class="form-label">Validity (Days)</label>
+            <input type="number" id="validity_days" name="validity_days" min="1" max="365"
+                   value="{{ form_data.get('validity_days', '10') }}" class="form-control">
+        </div>
+        <div class="col-md-4">
+            <label for="prepared_by" class="form-label">Prepared By</label>
+            <input type="text" id="prepared_by" name="prepared_by"
+                   value="{{ form_data.get('prepared_by', '') }}" class="form-control" maxlength="150">
+        </div>
+        <div class="col-md-8">
+            <label for="subject" class="form-label">Subject</label>
+            <input type="text" id="subject" name="subject"
+                   value="{{ form_data.get('subject', 'QUOTATION FOR KITCHEN EQUIPMENT') }}" class="form-control" maxlength="255">
+        </div>
+
+        <div class="col-md-3">
+            <label for="customer_contact_person_snapshot" class="form-label">Contact Person (Quotation Copy)</label>
+            <input type="text" id="customer_contact_person_snapshot" name="customer_contact_person_snapshot"
+                   value="{{ form_data.get('customer_contact_person_snapshot', '') }}" class="form-control">
+        </div>
+        <div class="col-md-3">
+            <label for="customer_phone_snapshot" class="form-label">Contact No</label>
+            <input type="text" id="customer_phone_snapshot" name="customer_phone_snapshot"
+                   value="{{ form_data.get('customer_phone_snapshot', '') }}" class="form-control">
+        </div>
+        <div class="col-md-3">
+            <label for="customer_email_snapshot" class="form-label">Email ID</label>
+            <input type="email" id="customer_email_snapshot" name="customer_email_snapshot"
+                   value="{{ form_data.get('customer_email_snapshot', '') }}" class="form-control">
+        </div>
+        <div class="col-md-3">
+            <label for="customer_address_snapshot" class="form-label">Address (Quotation Copy)</label>
+            <input type="text" id="customer_address_snapshot" name="customer_address_snapshot"
+                   value="{{ form_data.get('customer_address_snapshot', '') }}" class="form-control">
+        </div>
+    </div>
+</div>
+
+<!-- Step 2: Quotation Items -->
+<div class="card mb-3">
+    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">2. Quotation Items</span>
+        <div class="d-flex gap-2">
+            <button type="button" id="add-catalog-row-btn" class="btn btn-sm btn-outline-primary">+ Add Product Row</button>
+            <button type="button" id="add-custom-row-btn" class="btn btn-sm btn-outline-dark">+ Add Custom Item</button>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-bordered align-top mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 45px;">SR NO</th>
+                    <th style="width: 220px;">NAME OF ITEM</th>
+                    <th style="width: 220px;">DESCRIPTION / MATERIAL</th>
+                    <th style="width: 140px;">SIZE</th>
+                    <th style="width: 80px;">GST %</th>
+                    <th style="width: 100px;">QTY / UNIT</th>
+                    <th style="width: 145px;">RATE (INR)</th>
+                    <th style="width: 100px;">AMOUNT</th>
+                    <th style="width: 45px;"></th>
+                </tr>
+            </thead>
+            <tbody id="quotation-items-body">
+                {% for item in form_data.get('items', []) %}
+                <tr class="quotation-item-row">
+                    <td class="text-center js-sr-no fw-semibold">{{ loop.index }}</td>
+                    <td>
+                        <select name="item_product_id" class="form-select form-select-sm js-product-select mb-1">
+                            <option value="">-- Custom / Manual Item --</option>
+                            {% for p in products %}
+                            <option value="{{ p.id }}" {% if item.get('product_id')|string == p.id|string %}selected{% endif %}>
+                                {{ p.product_name }} ({{ p.product_code }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <input type="text" name="item_name" class="form-control form-control-sm js-item-name"
+                               value="{{ item.get('product_name_snapshot', '') }}" placeholder="Item name *" required>
+                        <input type="hidden" name="item_is_custom" class="js-is-custom"
+                               value="{{ '1' if item.get('is_custom_product') else '0' }}">
+                    </td>
+                    <td>
+                        <textarea name="item_description" class="form-control form-control-sm js-item-desc" rows="2"
+                                  placeholder="Description">{{ item.get('description_snapshot', '') }}</textarea>
+                        <input type="text" name="item_material" class="form-control form-control-sm js-item-mat mt-1"
+                               value="{{ item.get('material_snapshot', '') }}" placeholder="Material (optional)">
+                    </td>
+                    <td>
+                        <input type="text" name="item_dimensions" class="form-control form-control-sm js-item-dim"
+                               value="{{ item.get('dimensions_snapshot', '') }}" placeholder="Size / Dimensions">
+                    </td>
+                    <td>
+                        <input type="text" name="item_gst_rate" class="form-control form-control-sm"
+                               value="{{ item.get('gst_rate', '18.00') }}">
+                    </td>
+                    <td>
+                        <input type="text" name="item_quantity" class="form-control form-control-sm js-qty-input mb-1"
+                               value="{{ item.get('quantity', '1') }}" required>
+                        <input type="text" name="item_unit" class="form-control form-control-sm js-item-unit"
+                               value="{{ item.get('unit', 'Nos') }}" placeholder="Unit">
+                    </td>
+                    <td>
+                        <input type="text" name="item_rate" class="form-control form-control-sm js-rate-input"
+                               value="{{ item.get('unit_price', '') }}" placeholder="Rate *" required>
+                        <div class="form-text small js-price-hint">Enter selling rate manually.</div>
+                    </td>
+                    <td class="text-end fw-semibold js-amount-display">—</td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-sm btn-outline-danger js-remove-row" title="Remove row">&times;</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Step 3: Additional Charges -->
+<div class="card mb-3">
+    <div class="card-header bg-light fw-semibold">3. Additional Charges (Manual Entry — Pending Taxability Confirmation)</div>
+    <div class="card-body row g-3">
+        <div class="col-md-4">
+            <label for="packing_charge" class="form-label">Packing @1% (Leave blank for AS ACTUAL)</label>
+            <input type="text" id="packing_charge" name="packing_charge"
+                   value="{{ form_data.get('packing_charge', '') }}" class="form-control" placeholder="AS ACTUAL">
+        </div>
+        <div class="col-md-4">
+            <label for="transportation_charge" class="form-label">Transportation (Leave blank for EXTRA)</label>
+            <input type="text" id="transportation_charge" name="transportation_charge"
+                   value="{{ form_data.get('transportation_charge', '') }}" class="form-control" placeholder="EXTRA">
+        </div>
+        <div class="col-md-4">
+            <label for="installation_charge" class="form-label">Installation Charges (in pune 3%; out of pune 6%)</label>
+            <input type="text" id="installation_charge" name="installation_charge"
+                   value="{{ form_data.get('installation_charge', '') }}" class="form-control" placeholder="AS ACTUAL">
+        </div>
+    </div>
+</div>
+
+<!-- Step 4: Terms, Material Specifications & Warranty -->
+<div class="card mb-4">
+    <div class="card-header bg-light fw-semibold">4. Terms and Condition, Material Specifications &amp; Warranty</div>
+    <div class="card-body row g-3">
+        <div class="col-12">
+            <label for="terms_and_conditions_text" class="form-label">Terms and Condition</label>
+            <textarea id="terms_and_conditions_text" name="terms_and_conditions_text" rows="5" class="form-control">{{ form_data.get('terms_and_conditions_text', '') }}</textarea>
+        </div>
+        <div class="col-12">
+            <label for="material_specifications_text" class="form-label">Material Specifications</label>
+            <textarea id="material_specifications_text" name="material_specifications_text" rows="4" class="form-control">{{ form_data.get('material_specifications_text', '') }}</textarea>
+        </div>
+        <div class="col-12">
+            <label for="warranty_text" class="form-label">Warranty</label>
+            <textarea id="warranty_text" name="warranty_text" rows="5" class="form-control">{{ form_data.get('warranty_text', '') }}</textarea>
+        </div>
+    </div>
+</div>
+
+</div>
+<script src="/static/js/quotations.js"></script>

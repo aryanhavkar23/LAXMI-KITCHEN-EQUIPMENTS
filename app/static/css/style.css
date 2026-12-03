@@ -1,0 +1,36 @@
+body {
+    background-color: #f4f6f8;
+    color: #212529;
+}
+
+.app-header {
+    background-color: #1f2933 !important;
+}
+
+.text-secondary-light {
+    color: #cbd2d9;
+}
+
+.sidebar {
+    min-height: calc(100vh - 60px);
+    background-color: #ffffff !important;
+}
+
+.sidebar .nav-link {
+    color: #334e68;
+    border-radius: 0.375rem;
+    font-weight: 500;
+}
+
+.sidebar .nav-link:hover {
+    background-color: #f0f4f8;
+}
+
+.sidebar .nav-link.active {
+    background-color: #1f2933;
+    color: #ffffff;
+}
+
+.card-header {
+    color: #102a43;
+}

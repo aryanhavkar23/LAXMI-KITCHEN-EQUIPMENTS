@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Compare Revisions — {{ quotation.quotation_number }} — Laxmi Kitchen Equipments{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 mb-0">Compare Revisions — {{ quotation.quotation_number }}</h1>
+        <small class="text-muted">Read-only comparison: Revision {{ from_rev.revision_number }} vs Revision {{ to_rev.revision_number }}</small>
+    </div>
+    <a href="/quotations/{{ quotation.id }}/history" class="btn btn-outline-secondary">Back to History</a>
+</div>
+
+<!-- Customer Snapshot Diff -->
+<div class="card shadow-sm mb-3">
+    <div class="card-header bg-light fw-semibold">1. Customer Information Snapshot</div>
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm mb-0 small">
+            <thead class="table-light"><tr><th>Field</th><th>Rev {{ from_rev.revision_number }}</th><th>Rev {{ to_rev.revision_number }}</th></tr></thead>
+            <tbody>
+                {% for row in customer_diffs %}
+                <tr class="{% if row.changed %}table-warning{% endif %}">
+                    <td class="fw-semibold">{{ row.field }}</td>
+                    <td>{{ row.from }}</td>
+                    <td>{{ row.to }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Items Diff -->
+<div class="card shadow-sm mb-3">
+    <div class="card-header bg-light fw-semibold">2. Quotation Items Comparison</div>
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm mb-0 small">
+            <thead class="table-light"><tr><th>Change</th><th>Item</th><th>Rev {{ from_rev.revision_number }}</th><th>Rev {{ to_rev.revision_number }}</th></tr></thead>
+            <tbody>
+                {% for d in item_diffs %}
+                <tr class="{% if d.status == 'ADDED' %}table-success{% elif d.status == 'REMOVED' %}table-danger{% elif d.status == 'MODIFIED' %}table-warning{% endif %}">
+                    <td><span class="badge bg-dark">{{ d.status }}</span></td>
+                    <td class="fw-semibold">{{ d.name }}</td>
+                    <td>{% if d.from %}{{ d.from.quantity }} {{ d.from.unit }} @ {{ d.from.unit_price | inr }} (GST {{ d.from.gst_rate }}%) = {{ d.from.line_amount | inr }}{% else %}—{% endif %}</td>
+                    <td>{% if d.to %}{{ d.to.quantity }} {{ d.to.unit }} @ {{ d.to.unit_price | inr }} (GST {{ d.to.gst_rate }}%) = {{ d.to.line_amount | inr }}{% else %}—{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Charges & Financial Snapshot Comparison -->
+<div class="card shadow-sm mb-3">
+    <div class="card-header bg-light fw-semibold">3. Charges &amp; Historical Financial Comparison</div>
+    <div class="card-body">
+        {% if financial_comparison.from_unavailable or financial_comparison.to_unavailable %}
+        <div class="alert alert-warning small">Historical calculation snapshot unavailable for one or both revisions.</div>
+        {% endif %}
+        <table class="table table-bordered table-sm mb-0 small">
+            <thead class="table-light"><tr><th>Metric</th><th>Rev {{ from_rev.revision_number }}</th><th>Rev {{ to_rev.revision_number }}</th></tr></thead>
+            <tbody>
+                {% for c in charge_diffs %}
+                <tr class="{% if c.changed %}table-warning{% endif %}">
+                    <td>{{ c.name }}</td><td>{{ c.from | inr }}</td><td>{{ c.to | inr }}</td>
+                </tr>
+                {% endfor %}
+                <tr><th>Subtotal</th><td>{{ from_rev.subtotal | inr }}</td><td>{{ to_rev.subtotal | inr }}</td></tr>
+                <tr><th>Total Tax</th><td>{{ from_rev.total_tax | inr }}</td><td>{{ to_rev.total_tax | inr }}</td></tr>
+                <tr class="table-primary"><th>Grand Total</th><td>{{ from_rev.grand_total | inr }}</td><td>{{ to_rev.grand_total | inr }}</td></tr>
+                <tr><th>Financial Verified</th><td>{{ from_rev.financial_verified }}</td><td>{{ to_rev.financial_verified }}</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Terms Diff -->
+<div class="card shadow-sm">
+    <div class="card-header bg-light fw-semibold">4. Document Terms &amp; Specifications</div>
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm mb-0 small">
+            <thead class="table-light"><tr><th>Section</th><th>Rev {{ from_rev.revision_number }}</th><th>Rev {{ to_rev.revision_number }}</th></tr></thead>
+            <tbody>
+                {% for t in term_diffs %}
+                <tr class="{% if t.changed %}table-warning{% endif %}">
+                    <td class="fw-semibold">{{ t.field }}</td>
+                    <td style="white-space: pre-line;">{{ t.from }}</td>
+                    <td style="white-space: pre-line;">{{ t.to }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

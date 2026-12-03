@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Create Quotation — Laxmi Kitchen Equipments{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 mb-0">Create Draft Quotation</h1>
+        <small class="text-muted">Saved as Draft — financial verification remains pending until tax rules are confirmed.</small>
+    </div>
+    <a href="/quotations" class="btn btn-outline-secondary">Back to Quotations</a>
+</div>
+
+<form method="post" action="/quotations" novalidate>
+    {% include "quotations/_form.html" %}
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Save Draft Quotation</button>
+        <a href="/quotations" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>
+{% endblock %}

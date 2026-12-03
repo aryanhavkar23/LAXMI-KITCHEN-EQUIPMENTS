@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Revision {{ revision.revision_number }} — {{ quotation.quotation_number }} — Laxmi Kitchen Equipments{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-0">
+            {{ quotation.quotation_number }} — Revision {{ revision.revision_number }}
+            <span class="badge bg-secondary fs-6 ms-2">{{ revision.revision_status }}</span>
+        </h1>
+        <small class="text-muted">Read-only historical snapshot &middot; Created {{ revision.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/quotations/{{ quotation.id }}/history" class="btn btn-outline-secondary">Back to History</a>
+        <a href="/quotations/{{ quotation.id }}/revisions/{{ revision.id }}/pdf" class="btn btn-success">Download Historical PDF</a>
+    </div>
+</div>
+
+{% if snapshot_unavailable %}
+<div class="alert alert-warning">Historical calculation snapshot unavailable. Displaying stored revision columns only.</div>
+{% endif %}
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header bg-light fw-semibold">Customer &amp; Quotation Snapshot</div>
+    <div class="card-body row g-2 small">
+        <div class="col-md-4"><strong>Customer:</strong> {{ revision.customer_name_snapshot }}</div>
+        <div class="col-md-4"><strong>Contact:</strong> {{ revision.customer_contact_person_snapshot or 'Not Specified' }}</div>
+        <div class="col-md-4"><strong>Phone:</strong> {{ revision.customer_phone_snapshot or 'Not Specified' }}</div>
+        <div class="col-md-4"><strong>Date:</strong> {{ revision.quotation_date.strftime('%d-%m-%Y') }}</div>
+        <div class="col-md-4"><strong>Subject:</strong> {{ revision.subject }}</div>
+        <div class="col-md-4"><strong>Financial Verified:</strong> {{ 'Yes' if revision.financial_verified else 'No (Prototype)' }}</div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-light fw-semibold">Snapshotted Items</div>
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>SR NO</th><th>Item</th><th>Description</th><th>Size</th><th>GST %</th><th>Qty</th><th class="text-end">Rate</th><th class="text-end">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in revision.items %}
+                <tr>
+                    <td>{{ item.serial_number }}</td>
+                    <td>{{ item.product_name_snapshot }}</td>
+                    <td>{{ item.description_snapshot or 'Not Specified' }}</td>
+                    <td>{{ item.dimensions_snapshot or 'Not Specified' }}</td>
+                    <td>{{ item.gst_rate }}%</td>
+                    <td>{{ item.quantity }} {{ item.unit }}</td>
+                    <td class="text-end">{{ item.unit_price | inr }}</td>
+                    <td class="text-end">{{ item.line_amount | inr }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr><th colspan="7" class="text-end">SUB TOTAL</th><th class="text-end">{{ revision.subtotal | inr }}</th></tr>
+                <tr><th colspan="7" class="text-end">TOTAL</th><th class="text-end">{{ revision.taxable_amount | inr }}</th></tr>
+                <tr><td colspan="7" class="text-end">GST</td><td class="text-end">{{ revision.total_tax | inr }}</td></tr>
+                <tr class="table-primary"><th colspan="7" class="text-end">GRAND TOTAL</th><th class="text-end">{{ revision.grand_total | inr }}</th></tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+{% endblock %}

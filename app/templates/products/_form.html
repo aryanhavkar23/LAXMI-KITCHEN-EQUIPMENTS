@@ -1,0 +1,204 @@
+{% if name_warnings %}
+<div class="alert alert-warning" role="alert">
+    <h6 class="alert-heading fw-semibold mb-1">Similar Product Name Found</h6>
+    <p class="mb-1 small">The following existing product(s) have a similar name. Please review before continuing:</p>
+    <ul class="mb-2 ps-3 small">
+        {% for item in name_warnings %}
+        <li>
+            <a href="/products/{{ item.id }}" target="_blank">{{ item.product_name }}</a>
+            (Code: <code>{{ item.product_code }}</code>)
+        </li>
+        {% endfor %}
+    </ul>
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="confirm_duplicate_name" value="1" id="confirmDuplicateName">
+        <label class="form-check-label fw-semibold" for="confirmDuplicateName">
+            I have reviewed existing products and want to save this record anyway.
+        </label>
+    </div>
+</div>
+{% endif %}
+
+{% if price_warning %}
+<div class="alert alert-warning" role="alert">
+    <h6 class="alert-heading fw-semibold mb-1">Price Classification Change Confirmation Required</h6>
+    <p class="mb-2 small">{{ price_warning }}</p>
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="confirm_price_classification_change" value="1" id="confirmPriceChange">
+        <label class="form-check-label fw-semibold" for="confirmPriceChange">
+            I confirm changing this price from Sample Price to Configured Price (prototype record).
+        </label>
+    </div>
+</div>
+{% endif %}
+
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+<!-- A. Basic Information -->
+<div class="card mb-3">
+    <div class="card-header bg-light fw-semibold">A. Basic Information</div>
+    <div class="card-body row g-3">
+        <div class="col-md-4">
+            <label for="product_code" class="form-label">Product Code <span class="text-danger">*</span></label>
+            <input type="text" class="form-control font-monospace {% if errors.product_code %}is-invalid{% endif %}"
+                   id="product_code" name="product_code"
+                   value="{{ form_data.get('product_code', '') }}" required maxlength="64"
+                   placeholder="e.g., LKE-DIN-013">
+            {% if errors.product_code %}
+            <div class="invalid-feedback">{{ errors.product_code }}</div>
+            {% endif %}
+        </div>
+        <div class="col-md-8">
+            <label for="product_name" class="form-label">Product Name <span class="text-danger">*</span></label>
+            <input type="text" class="form-control {% if errors.product_name %}is-invalid{% endif %}"
+                   id="product_name" name="product_name"
+                   value="{{ form_data.get('product_name', '') }}" required maxlength="255">
+            {% if errors.product_name %}
+            <div class="invalid-feedback">{{ errors.product_name }}</div>
+            {% endif %}
+        </div>
+        <div class="col-md-6">
+            <label for="category" class="form-label">Category</label>
+            <input type="text" class="form-control {% if errors.category %}is-invalid{% endif %}"
+                   id="category" name="category"
+                   value="{{ form_data.get('category', '') }}" maxlength="100"
+                   placeholder="Optional (defaults to Uncategorized)">
+            {% if errors.category %}
+            <div class="invalid-feedback">{{ errors.category }}</div>
+            {% endif %}
+        </div>
+        <div class="col-md-6">
+            <label for="product_type" class="form-label">Product Type</label>
+            <select class="form-select {% if errors.product_type %}is-invalid{% endif %}"
+                    id="product_type" name="product_type">
+                {% for ptype in product_types %}
+                <option value="{{ ptype }}" {% if form_data.get('product_type', 'STANDARD_MANUFACTURED') == ptype %}selected{% endif %}>
+                    {{ ptype.replace('_', ' ').title() }}
+                </option>
+                {% endfor %}
+            </select>
+            {% if errors.product_type %}
+            <div class="invalid-feedback">{{ errors.product_type }}</div>
+            {% endif %}
+        </div>
+        <div class="col-12">
+            <label for="description" class="form-label">Description</label>
+            <textarea class="form-control {% if errors.description %}is-invalid{% endif %}"
+                      id="description" name="description" rows="2" maxlength="2000">{{ form_data.get('description', '') }}</textarea>
+            {% if errors.description %}
+            <div class="invalid-feedback">{{ errors.description }}</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- B. Technical Specifications -->
+<div class="card mb-3">
+    <div class="card-header bg-light fw-semibold">B. Technical Specifications</div>
+    <div class="card-body row g-3">
+        <div class="col-md-4">
+            <label for="material" class="form-label">Material</label>
+            <input type="text" class="form-control {% if errors.material %}is-invalid{% endif %}"
+                   id="material" name="material"
+                   value="{{ form_data.get('material', '') }}" maxlength="100"
+                   placeholder="Not Specified if unknown">
+            {% if errors.material %}
+            <div class="invalid-feedback">{{ errors.material }}</div>
+            {% endif %}
+        </div>
+        <div class="col-md-4">
+            <label for="stainless_steel_grade" class="form-label">Stainless Steel Grade</label>
+            <input type="text" class="form-control {% if errors.stainless_steel_grade %}is-invalid{% endif %}"
+                   id="stainless_steel_grade" name="stainless_steel_grade"
+                   value="{{ form_data.get('stainless_steel_grade', '') }}" maxlength="50"
+                   placeholder="Not Specified if unknown">
+            {% if errors.stainless_steel_grade %}
+            <div class="invalid-feedback">{{ errors.stainless_steel_grade }}</div>
+            {% endif %}
+        </div>
+        <div class="col-md-4">
+            <label for="default_unit" class="form-label">Unit</label>
+            <input type="text" class="form-control {% if errors.default_unit %}is-invalid{% endif %}"
+                   id="default_unit" name="default_unit"
+                   value="{{ form_data.get('default_unit', 'Nos') }}" maxlength="30"
+                   placeholder="Nos">
+            {% if errors.default_unit %}
+            <div class="invalid-feedback">{{ errors.default_unit }}</div>
+            {% endif %}
+        </div>
+        <div class="col-md-6">
+            <label for="dimensions" class="form-label">Dimensions</label>
+            <input type="text" class="form-control {% if errors.dimensions %}is-invalid{% endif %}"
+                   id="dimensions" name="dimensions"
+                   value="{{ form_data.get('dimensions', '') }}" maxlength="150"
+                   placeholder="Not Specified if unknown">
+            {% if errors.dimensions %}
+            <div class="invalid-feedback">{{ errors.dimensions }}</div>
+            {% endif %}
+        </div>
+        <div class="col-md-6">
+            <label for="sheet_thickness" class="form-label">Sheet Thickness</label>
+            <input type="text" class="form-control {% if errors.sheet_thickness %}is-invalid{% endif %}"
+                   id="sheet_thickness" name="sheet_thickness"
+                   value="{{ form_data.get('sheet_thickness', '') }}" maxlength="50"
+                   placeholder="Not Specified if unknown">
+            {% if errors.sheet_thickness %}
+            <div class="invalid-feedback">{{ errors.sheet_thickness }}</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- C. Pricing Information -->
+<div class="card mb-3">
+    <div class="card-header bg-light fw-semibold">C. Pricing Information (Prototype)</div>
+    <div class="card-body row g-3">
+        <div class="col-md-6">
+            <label for="sample_unit_price" class="form-label">Unit Price (INR, Optional)</label>
+            <input type="text" class="form-control {% if errors.sample_unit_price %}is-invalid{% endif %}"
+                   id="sample_unit_price" name="sample_unit_price"
+                   value="{{ form_data.get('sample_unit_price', '') }}"
+                   placeholder="Leave blank if price is not configured">
+            {% if errors.sample_unit_price %}
+            <div class="invalid-feedback">{{ errors.sample_unit_price }}</div>
+            {% else %}
+            <div class="form-text">Leave empty for NULL (Price Not Configured). Empty price is never converted to zero.</div>
+            {% endif %}
+        </div>
+        <div class="col-md-6">
+            <label for="price_classification" class="form-label">Price Type</label>
+            <select class="form-select {% if errors.price_classification %}is-invalid{% endif %}"
+                    id="price_classification" name="price_classification">
+                <option value="sample" {% if form_data.get('price_classification', 'sample') == 'sample' %}selected{% endif %}>
+                    Sample Price — Prototype Only
+                </option>
+                <option value="configured" {% if form_data.get('price_classification') == 'configured' %}selected{% endif %}>
+                    Configured Price (Requires Business Verification)
+                </option>
+            </select>
+            {% if errors.price_classification %}
+            <div class="invalid-feedback">{{ errors.price_classification }}</div>
+            {% else %}
+            <div class="form-text">Configured prices in this prototype still require company owner verification before commercial use.</div>
+            {% endif %}
+        </div>
+        <div class="col-md-6">
+            <label for="warranty_description" class="form-label">Warranty Information</label>
+            <input type="text" class="form-control {% if errors.warranty_description %}is-invalid{% endif %}"
+                   id="warranty_description" name="warranty_description"
+                   value="{{ form_data.get('warranty_description', '') }}" maxlength="1000">
+            {% if errors.warranty_description %}
+            <div class="invalid-feedback">{{ errors.warranty_description }}</div>
+            {% endif %}
+        </div>
+        <div class="col-md-6">
+            <label for="source_reference" class="form-label">Source Reference</label>
+            <input type="text" class="form-control {% if errors.source_reference %}is-invalid{% endif %}"
+                   id="source_reference" name="source_reference"
+                   value="{{ form_data.get('source_reference', '') }}" maxlength="255">
+            {% if errors.source_reference %}
+            <div class="invalid-feedback">{{ errors.source_reference }}</div>
+            {% endif %}
+        </div>
+    </div>
+</div>

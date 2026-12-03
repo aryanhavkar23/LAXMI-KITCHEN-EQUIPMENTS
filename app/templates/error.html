@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ error_title }} — Laxmi Kitchen Equipments{% endblock %}
+
+{% block content %}
+<div class="alert alert-danger shadow-sm" role="alert">
+    <h4 class="alert-heading">{{ error_title }}</h4>
+    <p class="mb-3">{{ error_message }}</p>
+    <a href="{{ back_url | default('/customers') }}" class="btn btn-outline-danger btn-sm">{{ back_label | default('Back to Customers') }}</a>
+</div>
+{% endblock %}

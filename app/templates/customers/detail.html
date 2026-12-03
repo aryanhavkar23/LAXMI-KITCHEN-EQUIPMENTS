@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}{{ customer.customer_name }} — Laxmi Kitchen Equipments{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-1">
+            {{ customer.customer_name }}
+            {% if customer.is_active %}
+            <span class="badge bg-success fs-6 align-middle ms-2">Active</span>
+            {% else %}
+            <span class="badge bg-secondary fs-6 align-middle ms-2">Inactive</span>
+            {% endif %}
+        </h1>
+        <small class="text-muted">Customer ID #{{ customer.id }}</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/customers" class="btn btn-outline-secondary">All Customers</a>
+        <a href="/customers/{{ customer.id }}/edit" class="btn btn-primary">Edit Customer</a>
+        {% if customer.is_active %}
+        <form method="post" action="/customers/{{ customer.id }}/deactivate" class="d-inline js-confirm-action"
+              data-confirm-message="Deactivate customer '{{ customer.customer_name }}'? Historical records will remain intact.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn btn-outline-danger">Deactivate</button>
+        </form>
+        {% else %}
+        <form method="post" action="/customers/{{ customer.id }}/activate" class="d-inline js-confirm-action"
+              data-confirm-message="Reactivate customer '{{ customer.customer_name }}'?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn btn-outline-success">Reactivate</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+{% if flash_msg == 'created' %}
+<div class="alert alert-success alert-dismissible fade show" role="alert">
+    Customer created successfully.
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% elif flash_msg == 'updated' %}
+<div class="alert alert-success alert-dismissible fade show" role="alert">
+    Customer details updated successfully.
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% elif flash_msg == 'deactivated' %}
+<div class="alert alert-warning alert-dismissible fade show" role="alert">
+    Customer has been deactivated. Historical records remain preserved.
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% elif flash_msg == 'activated' %}
+<div class="alert alert-success alert-dismissible fade show" role="alert">
+    Customer has been reactivated.
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card h-100 shadow-sm">
+            <div class="card-header bg-light fw-semibold">Contact &amp; Business Details</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Contact Person</dt>
+                    <dd class="col-sm-8">{{ customer.contact_person or 'Not specified' }}</dd>
+
+                    <dt class="col-sm-4">Phone</dt>
+                    <dd class="col-sm-8">{{ customer.phone or 'Not specified' }}</dd>
+
+                    <dt class="col-sm-4">Email</dt>
+                    <dd class="col-sm-8">{{ customer.email or 'Not specified' }}</dd>
+
+                    <dt class="col-sm-4">Customer Type</dt>
+                    <dd class="col-sm-8">{{ customer.customer_type.replace('_', ' ').title() if customer.customer_type else 'Not specified' }}</dd>
+
+                    <dt class="col-sm-4">GSTIN</dt>
+                    <dd class="col-sm-8">{{ customer.gstin or 'Not specified' }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card h-100 shadow-sm">
+            <div class="card-header bg-light fw-semibold">Address &amp; Record Metadata</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Address</dt>
+                    <dd class="col-sm-8">{{ customer.address or 'Not specified' }}</dd>
+
+                    <dt class="col-sm-4">City</dt>
+                    <dd class="col-sm-8">{{ customer.city or 'Not specified' }}</dd>
+
+                    <dt class="col-sm-4">State</dt>
+                    <dd class="col-sm-8">{{ customer.state or 'Not specified' }}</dd>
+
+                    <dt class="col-sm-4">PIN Code</dt>
+                    <dd class="col-sm-8">{{ customer.pincode or 'Not specified' }}</dd>
+
+                    <dt class="col-sm-4">Created At</dt>
+                    <dd class="col-sm-8">{{ customer.created_at.strftime('%Y-%m-%d %H:%M UTC') if customer.created_at else '—' }}</dd>
+
+                    <dt class="col-sm-4">Updated At</dt>
+                    <dd class="col-sm-8">{{ customer.updated_at.strftime('%Y-%m-%d %H:%M UTC') if customer.updated_at else '—' }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="card shadow-sm">
+            <div class="card-header bg-light fw-semibold">Notes</div>
+            <div class="card-body">
+                <p class="mb-0">{{ customer.notes or 'No notes recorded.' }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

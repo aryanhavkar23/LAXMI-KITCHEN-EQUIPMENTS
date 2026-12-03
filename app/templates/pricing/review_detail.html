@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Review Pricing #{{ pricing.id }} — Laxmi Kitchen Equipments{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-1">
+            Pricing Review — {{ item.product_name_snapshot }}
+            <span class="badge {% if pricing.approval_status == 'APPROVED' %}bg-success{% elif pricing.approval_status == 'PENDING_APPROVAL' %}bg-warning text-dark{% elif pricing.approval_status == 'REJECTED' %}bg-danger{% else %}bg-secondary{% endif %} fs-6 ms-2">
+                {{ pricing.approval_status.replace('_', ' ').title() }}
+            </span>
+        </h1>
+        <small class="text-muted">Quotation {{ quotation.quotation_number }} &middot; Version v{{ pricing.pricing_version }}</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/pricing/reviews" class="btn btn-outline-secondary">All Reviews</a>
+        <a href="/quotations/{{ quotation.id }}" class="btn btn-outline-primary">View Quotation</a>
+        <a href="/quotations/{{ quotation.id }}/items/{{ item.id }}/pricing/history" class="btn btn-outline-dark">History</a>
+    </div>
+</div>
+
+{% if flash_msg == 'approved' %}
+<div class="alert alert-success">Proposed price approved and applied to quotation item.</div>
+{% elif flash_msg == 'rejected' %}
+<div class="alert alert-danger">Proposed price rejected. Estimator can revise and resubmit.</div>
+{% endif %}
+
+{% if errors %}
+<div class="alert alert-danger">
+    {% for k, msg in errors.items() %}<div>{{ msg }}</div>{% endfor %}
+</div>
+{% endif %}
+
+<div class="card shadow-sm mb-3">
+    <div class="card-header bg-light fw-semibold">Submitted Estimate &amp; 11 Factors</div>
+    <div class="card-body row g-2 small">
+        <div class="col-md-4"><strong>Proposed Selling Price:</strong> <span class="fs-6 fw-bold">{{ pricing.manual_final_price | inr }}</span></div>
+        <div class="col-md-4"><strong>Estimator:</strong> {{ pricing.estimator_name or 'Not Provided' }}</div>
+        <div class="col-md-4"><strong>Quantity:</strong> {{ item.quantity }} {{ item.unit }}</div>
+        <div class="col-md-3"><strong>1. Material Cost:</strong> {{ pricing.material_cost | inr }}</div>
+        <div class="col-md-3"><strong>2. Dimensions:</strong> {{ pricing.dimension_length or '—' }} x {{ pricing.dimension_width or '—' }} x {{ pricing.dimension_height or '—' }} {{ pricing.dimension_unit or '' }}</div>
+        <div class="col-md-3"><strong>3. Thickness:</strong> {{ pricing.thickness_value or '—' }} {{ pricing.thickness_unit or '' }}</div>
+        <div class="col-md-3"><strong>4. Labour Cost:</strong> {{ pricing.labour_fabrication_cost | inr }}</div>
+        <div class="col-md-3"><strong>5. Prev. Similar Price:</strong> {{ pricing.prev_selling_price | inr }}</div>
+        <div class="col-md-3"><strong>6. Accessories Cost:</strong> {{ pricing.accessories_components_cost | inr }}</div>
+        <div class="col-md-3"><strong>7. Transportation:</strong> {{ pricing.transportation_cost | inr }}</div>
+        <div class="col-md-3"><strong>8. Welding/Finishing:</strong> {{ pricing.welding_finishing_cost | inr }}</div>
+        <div class="col-md-3"><strong>9. Installation:</strong> {{ pricing.installation_cost | inr }}</div>
+        <div class="col-md-3"><strong>10. Margin:</strong> {{ pricing.profit_margin if pricing.profit_margin is not none else 'Not Provided' }}</div>
+        <div class="col-md-3"><strong>11. SS Grade:</strong> {{ pricing.stainless_steel_grade or 'Not Provided' }}</div>
+        <div class="col-12"><strong>Estimator Notes:</strong> {{ pricing.estimator_notes or 'None' }}</div>
+    </div>
+</div>
+
+{% if pricing.approval_status == 'PENDING_APPROVAL' %}
+<div class="row g-3">
+    <div class="col-md-4">
+        <form method="post" action="/pricing/reviews/{{ pricing.id }}/approve" class="card card-body border-success">
+            <h6 class="text-success fw-semibold">Approve Proposed Price</h6>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="text" name="reviewer_name" class="form-control form-control-sm mb-2" placeholder="Reviewer name">
+            <textarea name="decision_notes" rows="2" class="form-control form-control-sm mb-2" placeholder="Approval notes (optional)"></textarea>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="confirm_approval" value="1" id="confirmApproval">
+                <label class="form-check-label small" for="confirmApproval">I confirm approving this selling price.</label>
+            </div>
+            <button type="submit" class="btn btn-success btn-sm">Approve &amp; Apply to Quotation</button>
+        </form>
+    </div>
+    <div class="col-md-4">
+        <form method="post" action="/pricing/reviews/{{ pricing.id }}/reject" class="card card-body border-danger">
+            <h6 class="text-danger fw-semibold">Reject Proposed Price</h6>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="text" name="reviewer_name" class="form-control form-control-sm mb-2" placeholder="Reviewer name">
+            <textarea name="decision_notes" rows="2" class="form-control form-control-sm mb-2" placeholder="Rejection reason (required) *" required></textarea>
+            <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+        </form>
+    </div>
+    <div class="col-md-4">
+        <form method="post" action="/pricing/reviews/{{ pricing.id }}/return" class="card card-body border-warning">
+            <h6 class="text-warning-emphasis fw-semibold">Return for Revision</h6>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="text" name="reviewer_name" class="form-control form-control-sm mb-2" placeholder="Reviewer name">
+            <textarea name="decision_notes" rows="2" class="form-control form-control-sm mb-2" placeholder="Revision notes"></textarea>
+            <button type="submit" class="btn btn-warning btn-sm">Return to Estimator</button>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

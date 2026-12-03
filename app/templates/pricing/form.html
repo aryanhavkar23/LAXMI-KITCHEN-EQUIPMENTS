@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+{% block title %}Custom Pricing — {{ item.product_name_snapshot }} — Laxmi Kitchen Equipments{% endblock %}
+
+{% block content %}
+{% set current_status = pricing.approval_status if pricing else 'NOT_STARTED' %}
+{% set is_locked = current_status == 'PENDING_APPROVAL' or quotation.status != 'DRAFT' %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-1">
+            Custom Product Pricing
+            <span class="badge {% if current_status == 'APPROVED' %}bg-success{% elif current_status == 'PENDING_APPROVAL' %}bg-warning text-dark{% elif current_status == 'REJECTED' %}bg-danger{% else %}bg-secondary{% endif %} fs-6 align-middle ms-2">
+                {{ current_status.replace('_', ' ').title() }}
+            </span>
+        </h1>
+        <small class="text-muted">
+            Quotation: <strong>{{ quotation.quotation_number }}</strong> (Rev {{ revision.revision_number }}) &middot;
+            Customer: <strong>{{ revision.customer_name_snapshot }}</strong>
+        </small>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/quotations/{{ quotation.id }}" class="btn btn-outline-secondary">Back to Quotation</a>
+        <a href="/quotations/{{ quotation.id }}/items/{{ item.id }}/pricing/history" class="btn btn-outline-dark">Pricing History</a>
+        {% if pricing and current_status == 'PENDING_APPROVAL' %}
+        <a href="/pricing/reviews/{{ pricing.id }}" class="btn btn-warning">Open Review Page</a>
+        {% endif %}
+    </div>
+</div>
+
+{% if flash_msg == 'saved' %}
+<div class="alert alert-success alert-dismissible fade show">Pricing worksheet saved as In Progress. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+{% elif flash_msg == 'submitted' %}
+<div class="alert alert-info alert-dismissible fade show">Estimate submitted for approval (Pending Approval). <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+{% elif flash_msg == 'returned' %}
+<div class="alert alert-warning alert-dismissible fade show">Estimate returned for revision. You can now edit and resubmit. <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+{% endif %}
+
+{% if errors %}
+<div class="alert alert-danger">
+    <strong>Validation / Workflow Error:</strong>
+    <ul class="mb-0 mt-1">
+        {% for k, msg in errors.items() %}<li>{{ msg }}</li>{% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+{% if current_status == 'PENDING_APPROVAL' %}
+<div class="alert alert-warning small">
+    <strong>Locked for Review:</strong> This estimate is currently <strong>Pending Approval</strong>. Editing is disabled until a reviewer approves, rejects, or returns it for revision.
+</div>
+{% endif %}
+
+<form method="post" action="/quotations/{{ quotation.id }}/items/{{ item.id }}/pricing" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <!-- Section A: Product Information -->
+    <div class="card mb-3">
+        <div class="card-header bg-light fw-semibold">Section A — Product Information (Quotation-Specific Snapshot)</div>
+        <div class="card-body row g-3">
+            <div class="col-md-4"><strong>Item Name:</strong> {{ item.product_name_snapshot }}</div>
+            <div class="col-md-4"><strong>Catalogue Code:</strong> {{ item.product.product_code if item.product else 'Custom Item (No Catalogue Link)' }}</div>
+            <div class="col-md-4"><strong>Quantity:</strong> {{ item.quantity }} {{ item.unit }}</div>
+            <div class="col-md-4">
+                <label class="form-label small">Quotation Item Description</label>
+                <input type="text" name="item_description_snapshot" class="form-control form-control-sm" value="{{ form_data.get('item_description_snapshot', '') }}" {% if is_locked %}readonly{% endif %}>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small">Quotation Item Dimensions</label>
+                <input type="text" name="item_dimensions_snapshot" class="form-control form-control-sm" value="{{ form_data.get('item_dimensions_snapshot', '') }}" {% if is_locked %}readonly{% endif %}>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small">Quotation Item Material</label>
+                <input type="text" name="item_material_snapshot" class="form-control form-control-sm" value="{{ form_data.get('item_material_snapshot', '') }}" {% if is_locked %}readonly{% endif %}>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section B: 11 Pricing Factors -->
+    <div class="card mb-3">
+        <div class="card-header bg-light fw-semibold">Section B — The 11 Business Pricing Factors (Manual Data Capture Only)</div>
+        <div class="card-body row g-3">
+            <!-- 1. Material Cost -->
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">1. Material Cost (INR)</label>
+                <input type="text" name="material_cost" class="form-control form-control-sm" value="{{ form_data.get('material_cost', '') }}" placeholder="Not Provided" {% if is_locked %}readonly{% endif %}>
+            </div>
+            <!-- 4. Labour / Fabrication -->
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">4. Labour / Fabrication Cost (INR)</label>
+                <input type="text" name="labour_fabrication_cost" class="form-control form-control-sm" value="{{ form_data.get('labour_fabrication_cost', '') }}" placeholder="Not Provided" {% if is_locked %}readonly{% endif %}>
+            </div>
+            <!-- 6. Accessories -->
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">6. Accessories &amp; Components Cost (INR)</label>
+                <input type="text" name="accessories_components_cost" class="form-control form-control-sm" value="{{ form_data.get('accessories_components_cost', '') }}" placeholder="Not Provided" {% if is_locked %}readonly{% endif %}>
+            </div>
+
+            <!-- 2. Product Dimensions -->
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">2. Length</label>
+                <input type="text" name="dimension_length" class="form-control form-control-sm" value="{{ form_data.get('dimension_length', '') }}" {% if is_locked %}readonly{% endif %}>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Width</label>
+                <input type="text" name="dimension_width" class="form-control form-control-sm" value="{{ form_data.get('dimension_width', '') }}" {% if is_locked %}readonly{% endif %}>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Height</label>
+                <input type="text" name="dimension_height" class="form-control form-control-sm" value="{{ form_data.get('dimension_height', '') }}" {% if is_locked %}readonly{% endif %}>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Dimension Unit</label>
+                <select name="dimension_unit" class="form-select form-select-sm" {% if is_locked %}disabled{% endif %}>
+                    <option value="">-- Unit --</option>
+                    {% for u in dimension_units %}
+                    <option value="{{ u }}" {% if form_data.get('dimension_unit') == u %}selected{% endif %}>{{ u }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12">
+                <input type="text" name="product_dimensions" class="form-control form-control-sm" value="{{ form_data.get('product_dimensions', '') }}" placeholder="Additional dimensions / notes" {% if is_locked %}readonly{% endif %}>
+            </div>
+
+            <!-- 3. Sheet Thickness -->
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">3. Sheet Thickness Value</label>
+                <input type="text" name="thickness_value" class="form-control form-control-sm" value="{{ form_data.get('thickness_value', '') }}" {% if is_locked %}readonly{% endif %}>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Thickness Unit</label>
+                <select name="thickness_unit" class="form-select form-select-sm" {% if is_locked %}disabled{% endif %}>
+                    <option value="">-- Unit --</option>
+                    {% for tu in thickness_units %}
+                    <option value="{{ tu }}" {% if form_data.get('thickness_unit') == tu %}selected{% endif %}>{{ tu }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Sheet Material</label>
+                <input type="text" name="sheet_material" class="form-control form-control-sm" value="{{ form_data.get('sheet_material', '') }}" {% if is_locked %}readonly{% endif %}>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Thickness Summary / Notes</label>
+                <input type="text" name="sheet_thickness" class="form-control form-control-sm" value="{{ form_data.get('sheet_thickness', '') }}" {% if is_locked %}readonly{% endif %}>
+            </div>
+
+            <!-- 5. Previous Similar Product Prices -->
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">5. Prev. Similar Product</label>
+                <input type="text" name="prev_product_name" class="form-control form-control-sm" value="{{ form_data.get('prev_product_name', '') }}" {% if is_locked %}readonly{% endif %}>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Prev. Quotation No</label>
+                <input type="text" name="prev_quotation_number" class="form-control form-control-sm" value="{{ form_data.get('prev_quotation_number', '') }}" {% if is_locked %}readonly{% endif %}>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Prev. Quotation Date</label>
+                <input type="date" name="prev_quotation_date" class="form-control form-control-sm" value="{{ form_data.get('prev_quotation_date', '') }}" {% if is_locked %}readonly{% endif %}>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Prev. Selling Price (INR)</label>
+                <input type="text" name="prev_selling_price" class="form-control form-control-sm" value="{{ form_data.get('prev_selling_price', '') }}" {% if is_locked %}readonly{% endif %}>
+            </div>
+            <div class="col-12">
+                <input type="text" name="prev_comparison_notes" class="form-control form-control-sm" value="{{ form_data.get('prev_comparison_notes', '') }}" placeholder="Similarities, differences, or why no previous reference exists" {% if is_locked %}readonly{% endif %}>
+            </div>
+
+            <!-- 7. Transportation -->
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">7. Transportation Requirement</label>
+                <input type="text" name="transportation_requirement" class="form-control form-control-sm" value="{{ form_data.get('transportation_requirement', '') }}" {% if is_locked %}readonly{% endif %}>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Est. Transportation Cost (INR)</label>
+                <input type="text" name="transportation_cost" class="form-control form-control-sm" value="{{ form_data.get('transportation_cost', '') }}" placeholder="Not Provided" {% if is_locked %}readonly{% endif %}>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Included in Item Rate?</label>
+                <select name="transportation_included" class="form-select form-select-sm" {% if is_locked %}disabled{% endif %}>
+                    <option value="">-- Not Specified --</option>
+                    <option value="1" {% if form_data.get('transportation_included') == '1' %}selected{% endif %}>Yes — Included in Rate</option>
+                    <option value="0" {% if form_data.get('transportation_included') == '0' %}selected{% endif %}>No — Handled Separately in Quotation</option>
+                </select>
+            </div>
+
+            <!-- 8. Welding & Finishing -->
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">8. Welding &amp; Finishing Cost (INR)</label>
+                <input type="text" name="welding_finishing_cost" class="form-control form-control-sm" value="{{ form_data.get('welding_finishing_cost', '') }}" placeholder="Not Provided" {% if is_locked %}readonly{% endif %}>
+            </div>
+            <!-- 9. Installation -->
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">9. Installation Required?</label>
+                <select name="installation_required" class="form-select form-select-sm" {% if is_locked %}disabled{% endif %}>
+                    <option value="">-- Select --</option>
+                    {% for opt in installation_options %}
+                    <option value="{{ opt }}" {% if form_data.get('installation_required') == opt %}selected{% endif %}>{{ opt.replace('_', ' ').title() }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Est. Installation Cost (INR)</label>
+                <input type="text" name="installation_cost" class="form-control form-control-sm" value="{{ form_data.get('installation_cost', '') }}" placeholder="Not Provided" {% if is_locked %}readonly{% endif %}>
+            </div>
+
+            <!-- 10. Profit Margin -->
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">10. Proposed Profit Margin</label>
+                <input type="text" name="profit_margin" class="form-control form-control-sm" value="{{ form_data.get('profit_margin', '') }}" placeholder="Reference only" {% if is_locked %}readonly{% endif %}>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Margin Type</label>
+                <select name="margin_type" class="form-select form-select-sm" {% if is_locked %}disabled{% endif %}>
+                    <option value="">-- Not Specified --</option>
+                    {% for mt in margin_types %}
+                    <option value="{{ mt }}" {% if form_data.get('margin_type') == mt %}selected{% endif %}>{{ mt.replace('_', ' ').title() }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Margin Notes</label>
+                <input type="text" name="margin_notes" class="form-control form-control-sm" value="{{ form_data.get('margin_notes', '') }}" {% if is_locked %}readonly{% endif %}>
+            </div>
+
+            <!-- 11. Stainless Steel Grade -->
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">11. Stainless Steel Grade</label>
+                <input type="text" name="stainless_steel_grade" class="form-control form-control-sm" value="{{ form_data.get('stainless_steel_grade', '') }}" placeholder="e.g., SS 304 / SS 202 (optional)" {% if is_locked %}readonly{% endif %}>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Applies To Component</label>
+                <input type="text" name="ss_grade_component" class="form-control form-control-sm" value="{{ form_data.get('ss_grade_component', '') }}" {% if is_locked %}readonly{% endif %}>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Grade Notes</label>
+                <input type="text" name="ss_grade_notes" class="form-control form-control-sm" value="{{ form_data.get('ss_grade_notes', '') }}" {% if is_locked %}readonly{% endif %}>
+            </div>
+        </div>
+    </div>
+
+    <!-- Structured Multi-Entry Components -->
+    <div class="card mb-3">
+        <div class="card-header bg-light d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">Structured Entries (Materials, Labour, Accessories, Welding &amp; Finishing)</span>
+            {% if not is_locked %}
+            <button type="button" id="add-component-row-btn" class="btn btn-sm btn-outline-primary">+ Add Entry</button>
+            {% endif %}
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm mb-0 align-middle small">
+                <thead class="table-light">
+                    <tr>
+                        <th>Category</th>
+                        <th>Name</th>
+                        <th>Description</th>
+                        <th>Grade</th>
+                        <th>Qty</th>
+                        <th>Unit</th>
+                        <th>Unit Cost</th>
+                        <th>Total Cost</th>
+                        <th>Notes</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="pricing-components-body">
+                    {% for comp in form_data.get('components', []) %}
+                    <tr>
+                        <td>
+                            <select name="comp_category" class="form-select form-select-sm" {% if is_locked %}disabled{% endif %}>
+                                <option value="MATERIAL" {% if comp.component_category == 'MATERIAL' %}selected{% endif %}>Material</option>
+                                <option value="LABOUR" {% if comp.component_category == 'LABOUR' %}selected{% endif %}>Labour / Fabrication</option>
+                                <option value="ACCESSORY" {% if comp.component_category == 'ACCESSORY' %}selected{% endif %}>Accessory / Component</option>
+                                <option value="WELDING_FINISHING" {% if comp.component_category == 'WELDING_FINISHING' %}selected{% endif %}>Welding &amp; Finishing</option>
+                            </select>
+                        </td>
+                        <td><input type="text" name="comp_name" class="form-control form-control-sm" value="{{ comp.item_name }}" {% if is_locked %}readonly{% endif %}></td>
+                        <td><input type="text" name="comp_description" class="form-control form-control-sm" value="{{ comp.description }}" {% if is_locked %}readonly{% endif %}></td>
+                        <td><input type="text" name="comp_grade" class="form-control form-control-sm" value="{{ comp.material_grade }}" {% if is_locked %}readonly{% endif %}></td>
+                        <td><input type="text" name="comp_quantity" class="form-control form-control-sm" value="{{ comp.quantity }}" {% if is_locked %}readonly{% endif %}></td>
+                        <td><input type="text" name="comp_unit" class="form-control form-control-sm" value="{{ comp.unit }}" {% if is_locked %}readonly{% endif %}></td>
+                        <td><input type="text" name="comp_unit_cost" class="form-control form-control-sm" value="{{ comp.unit_cost }}" {% if is_locked %}readonly{% endif %}></td>
+                        <td><input type="text" name="comp_total_cost" class="form-control form-control-sm" value="{{ comp.total_cost }}" {% if is_locked %}readonly{% endif %}></td>
+                        <td><input type="text" name="comp_notes" class="form-control form-control-sm" value="{{ comp.notes }}" {% if is_locked %}readonly{% endif %}></td>
+                        <td class="text-center">{% if not is_locked %}<button type="button" class="btn btn-sm btn-outline-danger js-remove-comp">&times;</button>{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Section C: Proposed Final Selling Price -->
+    <div class="card mb-3">
+        <div class="card-header bg-light fw-semibold">Section C — Proposed Final Selling Price (Manual Entry — Never Auto-Calculated)</div>
+        <div class="card-body row g-3">
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Proposed Unit Selling Price (INR)</label>
+                <input type="text" name="manual_final_price" class="form-control" value="{{ form_data.get('manual_final_price', '') }}" placeholder="Mandatory before submission" {% if is_locked %}readonly{% endif %}>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Estimator Name (Manual Prototype Entry)</label>
+                <input type="text" name="estimator_name" class="form-control" value="{{ form_data.get('estimator_name', '') }}" {% if is_locked %}readonly{% endif %}>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Estimation Date</label>
+                <input type="date" name="estimation_date" class="form-control" value="{{ form_data.get('estimation_date', '') }}" {% if is_locked %}readonly{% endif %}>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Estimator Notes</label>
+                <textarea name="estimator_notes" rows="2" class="form-control" {% if is_locked %}readonly{% endif %}>{{ form_data.get('estimator_notes', '') }}</textarea>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section D: Summary -->
+    <div class="card mb-4">
+        <div class="card-header bg-light fw-semibold">Section D — Entered Cost Summary (Missing Values Shown as Not Provided)</div>
+        <div class="card-body row g-2 small">
+            <div class="col-md-3"><strong>Material:</strong> {{ pricing.material_cost | inr if pricing else 'Not Provided' }}</div>
+            <div class="col-md-3"><strong>Labour:</strong> {{ pricing.labour_fabrication_cost | inr if pricing else 'Not Provided' }}</div>
+            <div class="col-md-3"><strong>Accessories:</strong> {{ pricing.accessories_components_cost | inr if pricing else 'Not Provided' }}</div>
+            <div class="col-md-3"><strong>Welding/Finishing:</strong> {{ pricing.welding_finishing_cost | inr if pricing else 'Not Provided' }}</div>
+            <div class="col-md-3"><strong>Transportation:</strong> {{ pricing.transportation_cost | inr if pricing else 'Not Provided' }}</div>
+            <div class="col-md-3"><strong>Installation:</strong> {{ pricing.installation_cost | inr if pricing else 'Not Provided' }}</div>
+            <div class="col-md-3"><strong>Proposed Margin:</strong> {{ pricing.profit_margin if pricing and pricing.profit_margin is not none else 'Not Provided' }}</div>
+            <div class="col-md-3"><strong>Proposed Price:</strong> {{ pricing.manual_final_price | inr if pricing else 'Not Provided' }}</div>
+        </div>
+    </div>
+
+    {% if not is_locked %}
+    <div class="d-flex gap-2 mb-3">
+        <button type="submit" class="btn btn-primary">Save Pricing Details (In Progress)</button>
+    </div>
+    {% endif %}
+</form>
+
+{% if pricing and current_status == 'IN_PROGRESS' and quotation.status == 'DRAFT' %}
+<form method="post" action="/quotations/{{ quotation.id }}/items/{{ item.id }}/pricing/submit" class="d-inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="btn btn-warning">Submit for Approval</button>
+</form>
+{% endif %}
+
+<script src="/static/js/custom_pricing.js"></script>
+{% endblock %}

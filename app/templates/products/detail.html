@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}{{ product.product_name }} — Laxmi Kitchen Equipments{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-1">
+            {{ product.product_name }}
+            {% if product.is_active %}
+            <span class="badge bg-success fs-6 align-middle ms-2">Active</span>
+            {% else %}
+            <span class="badge bg-secondary fs-6 align-middle ms-2">Inactive</span>
+            {% endif %}
+        </h1>
+        <small class="text-muted">Product ID #{{ product.id }} &middot; Code: <code>{{ product.product_code }}</code></small>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/products" class="btn btn-outline-secondary">Back to Products</a>
+        <a href="/products/{{ product.id }}/edit" class="btn btn-primary">Edit Product</a>
+        {% if product.is_active %}
+        <form method="post" action="/products/{{ product.id }}/deactivate" class="d-inline js-confirm-action"
+              data-confirm-message="Deactivate product '{{ product.product_name }}'? Historical quotation records will remain intact.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn btn-outline-danger">Deactivate</button>
+        </form>
+        {% else %}
+        <form method="post" action="/products/{{ product.id }}/activate" class="d-inline js-confirm-action"
+              data-confirm-message="Reactivate product '{{ product.product_name }}'?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn btn-outline-success">Activate</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+{% if flash_msg == 'created' %}
+<div class="alert alert-success alert-dismissible fade show" role="alert">
+    Product created successfully.
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% elif flash_msg == 'updated' %}
+<div class="alert alert-success alert-dismissible fade show" role="alert">
+    Product updated successfully.
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% elif flash_msg == 'deactivated' %}
+<div class="alert alert-warning alert-dismissible fade show" role="alert">
+    Product has been deactivated. Historical quotation items remain preserved.
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% elif flash_msg == 'activated' %}
+<div class="alert alert-success alert-dismissible fade show" role="alert">
+    Product has been reactivated.
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card h-100 shadow-sm">
+            <div class="card-header bg-light fw-semibold">A. Basic Information</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Product Code</dt>
+                    <dd class="col-sm-8 font-monospace">{{ product.product_code }}</dd>
+
+                    <dt class="col-sm-4">Product Name</dt>
+                    <dd class="col-sm-8">{{ product.product_name }}</dd>
+
+                    <dt class="col-sm-4">Category</dt>
+                    <dd class="col-sm-8">{{ product.category }}</dd>
+
+                    <dt class="col-sm-4">Product Type</dt>
+                    <dd class="col-sm-8">{{ product.product_type.replace('_', ' ').title() }}</dd>
+
+                    <dt class="col-sm-4">Status</dt>
+                    <dd class="col-sm-8">{{ 'Active' if product.is_active else 'Inactive' }}</dd>
+
+                    <dt class="col-sm-4">Description</dt>
+                    <dd class="col-sm-8">{{ product.description or 'Not Specified' }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card h-100 shadow-sm">
+            <div class="card-header bg-light fw-semibold">B. Technical Specifications</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Material</dt>
+                    <dd class="col-sm-7">{{ product.material or 'Not Specified' }}</dd>
+
+                    <dt class="col-sm-5">Stainless Steel Grade</dt>
+                    <dd class="col-sm-7">{{ product.stainless_steel_grade or 'Not Specified' }}</dd>
+
+                    <dt class="col-sm-5">Dimensions</dt>
+                    <dd class="col-sm-7">{{ product.dimensions or 'Not Specified' }}</dd>
+
+                    <dt class="col-sm-5">Sheet Thickness</dt>
+                    <dd class="col-sm-7">{{ product.sheet_thickness or 'Not Specified' }}</dd>
+
+                    <dt class="col-sm-5">Unit</dt>
+                    <dd class="col-sm-7">{{ product.default_unit }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card h-100 shadow-sm">
+            <div class="card-header bg-light fw-semibold">C. Pricing Information</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Unit Price</dt>
+                    <dd class="col-sm-8">
+                        {% if product.sample_unit_price is not none %}
+                            <span class="fw-bold">{{ product.sample_unit_price | inr }}</span>
+                        {% else %}
+                            <span class="text-muted fst-italic">Price Not Configured</span>
+                        {% endif %}
+                    </dd>
+
+                    <dt class="col-sm-4">Price Type</dt>
+                    <dd class="col-sm-8">
+                        {% if product.sample_unit_price is none %}
+                            <span class="badge bg-secondary">Price Not Configured</span>
+                        {% elif product.is_sample_price %}
+                            <span class="badge bg-warning text-dark">Sample Price — Prototype Only</span>
+                        {% else %}
+                            <span class="badge bg-info text-dark">Configured Price</span>
+                        {% endif %}
+                    </dd>
+
+                    <dt class="col-sm-4">Warranty</dt>
+                    <dd class="col-sm-8">{{ product.warranty_description or 'Not Specified' }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card h-100 shadow-sm">
+            <div class="card-header bg-light fw-semibold">D. Record Information</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Source Reference</dt>
+                    <dd class="col-sm-8">{{ product.source_reference or 'Not Specified' }}</dd>
+
+                    <dt class="col-sm-4">Created At</dt>
+                    <dd class="col-sm-8">{{ product.created_at.strftime('%Y-%m-%d %H:%M UTC') if product.created_at else '—' }}</dd>
+
+                    <dt class="col-sm-4">Updated At</dt>
+                    <dd class="col-sm-8">{{ product.updated_at.strftime('%Y-%m-%d %H:%M UTC') if product.updated_at else '—' }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

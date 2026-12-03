@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Laxmi Kitchen Equipments{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <header class="app-header border-bottom bg-dark text-white">
+        <div class="container-fluid px-4 py-2 d-flex flex-wrap justify-content-between align-items-center">
+            <div>
+                <div class="fw-bold tracking-wide fs-5">LAXMI KITCHEN EQUIPMENTS</div>
+                <div class="small text-secondary-light">Quotation Management System — Prototype</div>
+            </div>
+            <span class="badge bg-warning text-dark">PROTOTYPE / SAMPLE DATA ONLY</span>
+        </div>
+    </header>
+
+    <div class="container-fluid">
+        <div class="row">
+            <nav class="col-md-3 col-lg-2 d-md-block bg-light sidebar border-end py-3">
+                <ul class="nav flex-column gap-1 px-2">
+                    <li class="nav-item">
+                        <a class="nav-link {% if active_nav == 'dashboard' %}active{% endif %}" href="/dashboard">
+                            Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if active_nav == 'customers' %}active{% endif %}" href="/customers">
+                            Customers
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if active_nav == 'products' %}active{% endif %}" href="/products">
+                            Products
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if active_nav == 'quotations' %}active{% endif %}" href="/quotations">
+                            Quotations
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if active_nav == 'pricing_reviews' %}active{% endif %}" href="/pricing/reviews">
+                            Pricing Reviews
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/customers.js"></script>
+</body>
+</html>

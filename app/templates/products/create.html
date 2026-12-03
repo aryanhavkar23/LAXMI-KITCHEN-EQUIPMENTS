@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Add Product — Laxmi Kitchen Equipments{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Add Product</h1>
+    <a href="/products" class="btn btn-outline-secondary">Back to Products</a>
+</div>
+
+<form method="post" action="/products" novalidate>
+    {% include "products/_form.html" %}
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Save Product</button>
+        <a href="/products" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>
+{% endblock %}

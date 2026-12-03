@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ quotation.quotation_number }} — Laxmi Kitchen Equipments{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 mb-0">Edit Draft {{ quotation.quotation_number }}</h1>
+        <small class="text-muted">Revision {{ quotation.current_revision_number }}</small>
+    </div>
+    <a href="/quotations/{{ quotation.id }}" class="btn btn-outline-secondary">Back to Quotation</a>
+</div>
+
+<form method="post" action="/quotations/{{ quotation.id }}/edit" novalidate>
+    {% include "quotations/_form.html" %}
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Save Draft Changes</button>
+        <a href="/quotations/{{ quotation.id }}" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>
+{% endblock %}
